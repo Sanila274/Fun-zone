@@ -6,78 +6,55 @@
 <title data-i18n="pageTitle">Butterfly Effect Chain Reactor</title>
 <link rel="stylesheet" href="../shared/style.css">
 <style>
-  main { max-width: 1200px; margin: 0 auto; padding: 0 16px 48px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 48px; }
   h1 { font-size: clamp(26px, 5vw, 40px); margin: 8px 0 4px; letter-spacing: -0.02em; }
-  .lede { color: var(--muted); margin: 0 0 20px; max-width: 640px; }
+  .lede { color: var(--muted); margin: 0 0 18px; max-width: 680px; }
 
-  .picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-  .choice {
-    font: inherit; text-align: left; cursor: pointer;
-    background: var(--surface); color: var(--text);
-    border: 2px solid var(--line); border-radius: var(--radius);
-    padding: 14px; display: flex; flex-direction: column; gap: 6px;
-    transition: border-color .15s, transform .15s;
-  }
-  .choice:hover { transform: translateY(-2px); }
-  .choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: var(--shadow); }
-  .choice .emoji { font-size: 28px; line-height: 1; }
-  .choice .name { font-weight: 600; }
-  .choice input {
-    font: inherit; font-size: 14px; width: 100%;
-    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
-    background: var(--bg); color: var(--text);
-  }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 24px; align-items: center; }
-  .hint { color: var(--muted); font-size: 14px; }
+  .ask { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .ask label { font-weight: 700; display: block; margin-bottom: 8px; }
+  .ask .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask input { flex: 1 1 240px; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); min-width: 0; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .presets button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); }
 
-  .stage {
-    position: relative; overflow-x: auto; overflow-y: hidden;
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    box-shadow: var(--shadow); min-height: 220px;
-  }
-  .stage .empty {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    color: var(--muted); text-align: center; padding: 24px;
-  }
-  .tree { position: relative; }
-  .tree svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-  .link { fill: none; stroke: var(--line); stroke-width: 2; transition: stroke .2s, stroke-width .2s; }
-  .link.on { stroke: var(--accent); stroke-width: 3; }
-  .link.draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw .7s ease forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .chain { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .rootcard { align-self: flex-start; background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow); max-width: 100%; }
+  .rootcard .big { font-size: 26px; margin-right: 6px; }
+  .rootcard b { font-size: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); align-items: center; }
+  .chip { background: var(--surface-2); border-radius: 999px; padding: 2px 10px; color: var(--text); }
 
-  .colhead {
-    position: absolute; top: 10px; font-size: 12px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: .06em; color: var(--muted); text-align: center;
-  }
-  .meter { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
-  .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+  .thread { width: 3px; height: 22px; background: linear-gradient(var(--accent), var(--accent-2)); margin-left: 28px; border-radius: 2px; }
+  .step { animation: rise .45s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .stephead { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 2px 0 8px; flex-wrap: wrap; }
+  .stephead .scale { font-size: 22px; }
+  .stephead .meter { flex: 0 0 120px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .stephead .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+  .stephead .pickhint { font-weight: 500; color: var(--muted); font-size: 14px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .opt { font: inherit; text-align: left; cursor: pointer; background: var(--surface); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; line-height: 1.4; position: relative; transition: transform .15s, border-color .15s, opacity .25s; animation: rise .4s ease both; }
+  .opt:nth-child(2) { animation-delay: .08s; } .opt:nth-child(3) { animation-delay: .16s; }
+  .opt:hover { transform: translateY(-2px); border-color: var(--accent-2); }
+  .opt .tag { display: inline-block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .opt .odds { display: block; color: var(--accent); font-size: 12px; font-weight: 700; margin-top: 4px; }
+  .opt.on { border-color: var(--accent); background: var(--surface-2); box-shadow: var(--shadow); }
+  .opts.decided .opt:not(.on) { opacity: .45; }
+  .opts.decided .opt:not(.on):hover { opacity: .8; }
+  .opt.wild { border-style: dashed; border-color: #b38cff; background: linear-gradient(135deg, color-mix(in srgb, #b38cff 12%, var(--surface)), var(--surface)); }
+  .opt.wild .tag { color: #8a5cff; font-weight: 700; }
+  .fate { margin-top: 8px; }
+  .flyer { position: fixed; font-size: 26px; pointer-events: none; z-index: 20; transition: left .8s ease-in-out, top .8s ease-in-out; }
 
-  .node {
-    position: absolute; transform: translateY(-50%) scale(.85); opacity: 0;
-    background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px;
-    padding: 8px 10px; font-size: 13px; line-height: 1.35; cursor: pointer;
-    transition: opacity .4s, transform .4s, border-color .2s, background .2s;
-  }
-  .node.show { opacity: 1; transform: translateY(-50%) scale(1); }
-  .node:hover { border-color: var(--accent-2); }
-  .node.on { border-color: var(--accent); background: var(--surface-2); }
-  .node.root { font-weight: 700; font-size: 15px; text-align: center; border-width: 2px; border-color: var(--accent); }
-  .node.root .big { font-size: 30px; display: block; }
-  .node .conn { display: block; color: var(--muted); font-style: italic; font-size: 11.5px; }
-  .node .odds { display: block; color: var(--accent); font-size: 11px; font-weight: 600; margin-top: 3px; }
-
-  .flyer { position: absolute; font-size: 26px; pointer-events: none; z-index: 5; transition: left 1s ease-in-out, top 1s ease-in-out; }
-
-  .story {
-    margin-top: 20px; background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
-  }
-  .story h2 { margin: 0 0 8px; font-size: 18px; }
+  .story { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); animation: rise .5s ease both; }
+  .story h2 { margin: 0 0 8px; font-size: 20px; }
   .story ol { margin: 0; padding-left: 22px; }
-  .story li { margin: 4px 0; }
-  .story .final { margin-top: 10px; font-weight: 600; color: var(--accent); }
-  .story .tip { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .story li { margin: 5px 0; }
+  .story .final { margin-top: 12px; font-weight: 700; color: var(--accent); }
+  .story .moral { margin-top: 6px; font-style: italic; }
+  .story .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .tip { color: var(--muted); font-size: 13px; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -90,21 +67,18 @@
 
 <main>
   <h1>🦋 <span data-i18n="title">Butterfly Effect Chain Reactor</span></h1>
-  <p class="lede" data-i18n="lede">Pick one tiny, silly action and watch it ripple out into five steps of increasingly improbable chaos.</p>
+  <p class="lede" data-i18n="lede">Type one tiny thing you do. The chain reaction grows out of your words, from your home to the street, the city, the world and outer space, and you choose which way it goes at every step.</p>
 
-  <div class="picker" id="picker"></div>
-
-  <div class="actions">
-    <button class="btn primary" id="go" data-i18n="go">Start the chain reaction</button>
-    <button class="btn" id="again" disabled data-i18n="again">Same action, new chaos</button>
-    <span class="hint" data-i18n="hint">Tip: click any card to follow its path.</span>
+  <div class="ask">
+    <label for="act" data-i18n="askLabel">What tiny thing do you do?</label>
+    <div class="row">
+      <input id="act" maxlength="60" autocomplete="off" data-i18n-placeholder="askPh" placeholder="e.g. drop a banana">
+      <button class="btn primary" id="go" data-i18n="go">Start the chain reaction</button>
+    </div>
+    <div class="presets" id="presets"></div>
   </div>
 
-  <div class="stage" id="stage">
-    <div class="empty" id="empty" data-i18n="empty">Your chain reaction will grow here.</div>
-    <div class="tree" id="tree"></div>
-  </div>
-
+  <div class="chain" id="chain"></div>
   <section class="story" id="story" hidden></section>
 </main>
 
@@ -113,298 +87,227 @@
 <script>
 const DICT = {
   en: {
-    pageTitle: "Butterfly Effect Chain Reactor",
-    back: "← Fun Zone",
-    title: "Butterfly Effect Chain Reactor",
-    lede: "Pick one tiny, silly action and watch it ripple out into five steps of increasingly improbable chaos.",
-    go: "Start the chain reaction",
-    again: "Same action, new chaos",
-    hint: "Tip: click any card to follow its path.",
-    empty: "Your chain reaction will grow here.",
-    custom: "Something else",
-    customPh: "e.g. sneeze loudly",
-    customDefault: "Do something tiny",
-    you: "You",
-    step: "Step",
-    odds: "1 in {n}",
-    storyTitle: "The story so far",
-    finalOdds: "Total odds of this exact chain: 1 in {n}",
-    storyTip: "Click another card in the tree to read a different timeline.",
-    start: "Start",
+    pageTitle: "Butterfly Effect Chain Reactor", back: "← Fun Zone", title: "Butterfly Effect Chain Reactor",
+    lede: "Type one tiny thing you do. The chain reaction grows out of your words, from your home to the street, the city, the world and outer space, and you choose which way it goes at every step.",
+    askLabel: "What tiny thing do you do?", askPh: "e.g. drop a banana", go: "Start the chain reaction", orTry: "or try:",
+    you: "You", spotted: "Spotted:", carrying: "Carrying forward:", nothing: "nothing obvious, so anything can happen",
+    step: "Step {n}", pick: "Pick what happens next", fate: "🎲 Let fate decide", wild: "✨ Wild card", odds: "1 in {n}",
+    storyTitle: "How it all happened", finalOdds: "Odds of this exact chain: 1 in {n}",
+    moral: "And it all started because you {act}.", again: "Same start, new chaos", newStart: "Try something else",
+    tip: "Tap a faded card in any step to change the story from there.", defaultAct: "do something tiny",
   },
   zh: {
-    pageTitle: "蝴蝶效应连锁反应器",
-    back: "← 趣味乐园",
-    title: "蝴蝶效应连锁反应器",
-    lede: "选一个微不足道的小动作，看它在五步之内演变成越来越离谱的连锁反应。",
-    go: "开始连锁反应",
-    again: "同一个动作，再来一次",
-    hint: "提示：点击任意卡片查看它的路线。",
-    empty: "你的连锁反应会在这里长出来。",
-    custom: "其他动作",
-    customPh: "比如：大声打个喷嚏",
-    customDefault: "做一件小事",
-    you: "你",
-    step: "第{n}步",
-    odds: "{n}分之一",
-    storyTitle: "故事是这样的",
-    finalOdds: "这条完整链条发生的概率：{n}分之一",
-    storyTip: "点击树上的其他卡片，看看另一条时间线。",
-    start: "起点",
+    pageTitle: "蝴蝶效应连锁反应器", back: "← 趣味乐园", title: "蝴蝶效应连锁反应器",
+    lede: "输入你做的一件小事。连锁反应会从你的话里长出来，从家里到街上、全城、全世界，再到外太空，每一步都由你来选择走向。",
+    askLabel: "你做了什么小事？", askPh: "比如：掉了一根香蕉", go: "开始连锁反应", orTry: "或者试试：",
+    you: "你", spotted: "发现了：", carrying: "一路传下去的是：", nothing: "没认出特别的东西，所以什么都可能发生",
+    step: "第{n}步", pick: "选一选接下来会发生什么", fate: "🎲 让命运决定", wild: "✨ 意外牌", odds: "{n}分之一",
+    storyTitle: "事情是这样发生的", finalOdds: "这条完整链条发生的概率：{n}分之一",
+    moral: "而这一切，都只是因为你{act}。", again: "同样的开头，新的混乱", newStart: "换一件事试试",
+    tip: "点击任意一步里变淡的卡片，就能从那里改写故事。", defaultAct: "做了一件小事",
   },
 };
+const B = window.BUTTERFLY;
+const li = () => (I18N.lang === "zh" ? 1 : 0);
+const t = (k, v) => I18N.t(k).replace(/\{(\w+)\}/g, (m, x) => (v && v[x] !== undefined ? v[x] : m));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-const E = window.BUTTERFLY_EVENTS;
-const L = () => (I18N.lang === "zh" ? 1 : 0);
-const fmt = (s, n) => s.replace("{n}", n);
-
-// ---------- action picker ----------
-let chosen = "coin";
-const picker = document.getElementById("picker");
-function renderPicker() {
-  const custom = document.getElementById("customText")?.value || "";
-  picker.innerHTML = "";
-  for (const [id, a] of Object.entries(E.actions)) {
-    const b = document.createElement("button");
-    b.className = "choice";
-    b.setAttribute("aria-pressed", String(chosen === id));
-    b.innerHTML = `<span class="emoji">${a.emoji}</span><span class="name">${a.label[L()]}</span>`;
-    b.onclick = () => { chosen = id; renderPicker(); };
-    picker.appendChild(b);
+// ---------- reading what you typed ----------
+const STOP = new Set(["the", "a", "an", "my", "your", "some", "very", "really", "and", "then", "it", "on", "in", "at", "to", "of", "up", "down", "out", "off", "into", "onto", "with", "for", "from", "i", "me", "you", "is", "was", "just", "too", "so"]);
+const VERBS = new Set(["drop", "open", "close", "notice", "see", "look", "throw", "kick", "eat", "drink", "buy", "find", "lose", "break", "make", "take", "give", "put", "pick", "push", "pull", "touch", "hold", "feed", "burn", "spill", "move", "turn", "press", "watch", "hear", "say", "tell", "walk", "run", "sit", "stand", "do", "go", "get", "let", "fold", "plant", "water", "paint", "toss", "flip", "shake", "poke", "hide", "wear", "forget", "remember", "carry", "leave", "bring", "call", "send", "post", "use", "try", "start", "stop", "play", "build", "bake", "cook", "slip", "trip", "spin"]);
+function analyse(raw) {
+  const text = raw.trim() || t("defaultAct");
+  const low = text.toLowerCase();
+  const words = low.match(/[a-z']+/g) || [];
+  const found = []; // [theme, en, zh, index]
+  for (const [kw, v] of Object.entries(B.keywords)) {
+    if (/[a-z]/.test(kw)) {
+      const i = words.findIndex((w) => w.startsWith(kw) && w.length <= kw.length + 3);
+      if (i >= 0) found.push([v[0], v[1], v[2], i]);
+    } else if (text.includes(kw)) found.push([v[0], v[1], v[2], text.indexOf(kw) / 3]);
   }
-  const c = document.createElement("div");
-  c.className = "choice";
-  c.setAttribute("role", "button");
-  c.setAttribute("aria-pressed", String(chosen === "custom"));
-  c.innerHTML = `<span class="emoji">✏️</span><span class="name">${I18N.t("custom")}</span>
-    <input id="customText" maxlength="60" placeholder="${I18N.t("customPh")}">`;
-  c.onclick = () => { if (chosen !== "custom") { chosen = "custom"; renderPicker(); document.getElementById("customText").focus(); } };
-  picker.appendChild(c);
-  const input = document.getElementById("customText");
-  input.value = custom;
-  input.onkeydown = (e) => { if (e.key === "Enter") start(); };
-}
-
-// ---------- tree generation ----------
-// Branching per step: 2, 2, 2, 1, 1  → 2, 4, 8, 8, 8 nodes.
-const BRANCH = [2, 2, 2, 1, 1];
-
-function pickUnique(pool, n) {
-  const copy = pool.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+  // carry the first object mentioned ("drop my phone in water" → phone); every theme still counts
+  found.sort((a, b) => a[3] - b[3]);
+  const themes = [...new Set(found.map((f) => f[0]))];
+  let thing;
+  if (found.length) thing = [found[0][1], found[0][2]];
+  else {
+    // unknown words: carry the last real word forward, so "juggle a pineapple" becomes "the pineapple"
+    const cand = words.filter((w) => w.length > 2 && !STOP.has(w) && !w.endsWith("ly") && !VERBS.has(w));
+    if (cand.length) thing = [cand[cand.length - 1], cand[cand.length - 1]];
+    else if (/[一-鿿]/.test(text)) { const core = text.replace(/^(我|你)?(把|了|在|去|给)?/, "").slice(-6); thing = ["“" + core + "”", "“" + core + "”"]; }
+    else thing = [words[words.length - 1] || "thing", words[words.length - 1] || "东西"];
   }
-  const out = [];
-  while (out.length < n) out.push(...copy);
-  return out.slice(0, n);
+  return { text, themes, thing };
 }
 
-let tree = null;
-function generate() {
-  const root = { depth: 0, action: chosen, customText: (document.getElementById("customText")?.value || "").trim(), children: [], odds: 1 };
-  let level = [root];
-  for (let d = 0; d < 5; d++) {
-    const count = level.length * BRANCH[d];
-    const pool = d === 0 ? (chosen === "custom" ? E.customStep1 : E.actions[chosen].step1) : E.steps[d - 1];
-    const texts = pickUnique(pool, count);
-    const next = [];
-    let k = 0;
-    for (const parent of level) {
-      for (let b = 0; b < BRANCH[d]; b++) {
-        // Each step is roughly 10 to 1000 times less likely than the last.
-        const stepOdds = Math.round(Math.pow(10, 0.6 + d * 0.5 + Math.random() * 1.1));
-        const node = {
-          depth: d + 1, text: texts[k++], parent, children: [],
-          conn: E.connectors[Math.floor(Math.random() * E.connectors.length)],
-          stepOdds: Math.max(2, stepOdds),
-        };
-        node.odds = parent.odds * node.stepOdds;
-        parent.children.push(node);
-        next.push(node);
-      }
-    }
-    level = next;
-  }
-  return root;
+// ---------- making events ----------
+const ALL_THEMES = Object.keys(B.themes);
+// An option keeps both language versions by remembering its template and chosen words.
+function makeOption(ctx, scale, theme, used) {
+  let pool, wild = false;
+  if (theme === "wild") { pool = B.wild; wild = true; }
+  else if (theme === "generic") pool = B.generic[scale];
+  else pool = B.events[theme][scale];
+  const fresh = pool.filter((p) => !used.has(p[0]));
+  const tpl = pick(fresh.length ? fresh : pool);
+  used.add(tpl[0]);
+  const sc = B.scales[scale];
+  const who = pick(sc.who), place = pick(sc.place);
+  // odds: each step is far less likely than the last; wild cards are silly-rare
+  const stepOdds = Math.max(2, Math.round(Math.pow(10, 0.4 + scale * 0.45 + Math.random() * 0.9) * (wild ? 40 : 1)));
+  return { tpl, who, place, theme, wild, stepOdds, scale };
+}
+function optionText(o, ctx) {
+  const L = li();
+  const thing = ctx.thing[L];
+  let s = o.tpl[L].replace(/\{THING\}/g, thing.toUpperCase()).replace(/\{thing\}/g, thing).replace(/\{who\}/g, o.who[L]).replace(/\{place\}/g, o.place[L]);
+  if (!L) s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s;
+}
+function optionsFor(ctx, scale, prevTheme) {
+  const used = ctx.used;
+  const mine = ctx.themes.length ? ctx.themes : [];
+  const cur = prevTheme && prevTheme !== "wild" && prevTheme !== "generic" ? prevTheme : mine.length ? pick(mine) : pick(ALL_THEMES);
+  const others = shuffle(ALL_THEMES.filter((x) => x !== cur));
+  // 1: keep the current theme going, 2: another of your themes or a twist, 3: a new direction
+  const second = mine.find((x) => x !== cur) || (Math.random() < 0.5 ? "generic" : others[0]);
+  const third = others.find((x) => x !== second) || "generic";
+  const themes = [cur, second, third];
+  if (Math.random() < (scale === 0 ? 0.12 : 0.28)) themes[2] = "wild";
+  return shuffle(themes.map((th) => makeOption(ctx, scale, th, used)));
 }
 
-// Odds formatting with big-number words for the silly end of the scale.
-function bigNum(n) {
-  if (I18N.lang === "zh") {
-    const units = [[1e16, "亿亿"], [1e12, "万亿"], [1e8, "亿"], [1e4, "万"]];
-    for (const [v, w] of units) if (n >= v) return (n / v).toFixed(n / v < 10 ? 1 : 0) + w;
-    return Math.round(n).toLocaleString("zh-CN");
-  }
-  const units = [[1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"], [1e6, "million"]];
-  for (const [v, w] of units) if (n >= v) return (n / v).toFixed(n / v < 10 ? 1 : 0) + " " + w;
-  return Math.round(n).toLocaleString("en");
-}
+// ---------- state ----------
+let ctx = null;       // { text, themes, thing, used }
+let steps = [];       // [{ options, chosen }]
 
-// ---------- layout + render ----------
-const CARD_W = 160, ROOT_W = 130, GAP_X = 34, ROW_H = 104, TOP = 52, PAD = 20;
-const treeEl = document.getElementById("tree");
-let nodes = [], selected = null, revealTimers = [];
-
-function layout(root) {
-  const all = [];
-  const leaves = [];
-  (function walk(n) { all.push(n); if (!n.children.length) leaves.push(n); n.children.forEach(walk); })(root);
-  leaves.forEach((n, i) => (n.y = TOP + ROW_H / 2 + i * ROW_H));
-  for (let d = 5; d >= 0; d--)
-    all.filter((n) => n.depth === d && n.children.length)
-      .forEach((n) => (n.y = n.children.reduce((s, c) => s + c.y, 0) / n.children.length));
-  all.forEach((n) => (n.x = n.depth === 0 ? PAD : PAD + ROOT_W + GAP_X + (n.depth - 1) * (CARD_W + GAP_X)));
-  return { all, height: TOP + leaves.length * ROW_H + PAD, width: PAD * 2 + ROOT_W + 5 * (CARD_W + GAP_X) };
-}
-
-function rootLabel(root) {
-  if (root.action === "custom") return { emoji: "✏️", text: root.customText || I18N.t("customDefault") };
-  const a = E.actions[root.action];
-  return { emoji: a.emoji, text: a.label[L()] };
-}
-
-function nodeHTML(n) {
-  if (n.depth === 0) {
-    const r = rootLabel(n);
-    return `<span class="big">${r.emoji}</span>${escapeHTML(r.text)}`;
-  }
-  const conn = n.depth === 1 ? "" : `<span class="conn">…${n.conn[L()]}</span>`;
-  return `${conn}${n.text[L()]}<span class="odds">${fmt(I18N.t("odds"), bigNum(n.odds))}</span>`;
-}
-function escapeHTML(s) { return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-
-function render(animate) {
-  revealTimers.forEach(clearTimeout); revealTimers = [];
-  const { all, height, width } = layout(tree);
-  nodes = all;
-  treeEl.style.width = width + "px";
-  treeEl.style.height = height + "px";
-  treeEl.innerHTML = "";
-
-  // column headers with a rising improbability meter
-  for (let d = 0; d <= 5; d++) {
-    const h = document.createElement("div");
-    h.className = "colhead";
-    const x = d === 0 ? PAD : PAD + ROOT_W + GAP_X + (d - 1) * (CARD_W + GAP_X);
-    h.style.left = x + "px";
-    h.style.width = (d === 0 ? ROOT_W : CARD_W) + "px";
-    h.innerHTML = (d === 0 ? I18N.t("start") : (I18N.lang === "zh" ? fmt(I18N.t("step"), d) : `${I18N.t("step")} ${d}`)) +
-      `<div class="meter"><i style="width:${d * 20}%"></i></div>`;
-    treeEl.appendChild(h);
-  }
-
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", width); svg.setAttribute("height", height);
-  treeEl.appendChild(svg);
-
-  all.forEach((n) => {
-    const el = document.createElement("div");
-    el.className = "node" + (n.depth === 0 ? " root" : "");
-    el.style.left = n.x + "px";
-    el.style.top = n.y + "px";
-    el.style.width = (n.depth === 0 ? ROOT_W : CARD_W) + "px";
-    el.innerHTML = nodeHTML(n);
-    el.onclick = () => select(n);
-    n.el = el;
-    treeEl.appendChild(el);
-
-    if (n.parent) {
-      const p = n.parent;
-      const x1 = p.x + (p.depth === 0 ? ROOT_W : CARD_W), y1 = p.y, x2 = n.x, y2 = n.y, mx = (x1 + x2) / 2;
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
-      path.setAttribute("class", "link");
-      n.link = path;
-      svg.appendChild(path);
-    }
-  });
-
-  const stage = document.getElementById("stage");
-  const showDepth = (d) => {
-    // On narrow screens, pan along with the reaction as it grows.
-    if (stage.clientWidth < width && d > 0) {
-      const colX = PAD + ROOT_W + GAP_X + (d - 1) * (CARD_W + GAP_X);
-      stage.scrollTo({ left: Math.max(0, colX + CARD_W - stage.clientWidth + PAD), behavior: "smooth" });
-    }
-    showDepthCards(d);
-  };
-  const showDepthCards = (d) => all.filter((n) => n.depth === d).forEach((n, i) => {
-    revealTimers.push(setTimeout(() => {
-      n.el.classList.add("show");
-      if (n.link && animate) n.link.classList.add("draw");
-    }, i * 60));
-  });
-
-  if (animate) {
-    for (let d = 0; d <= 5; d++) revealTimers.push(setTimeout(() => showDepth(d), d * 650));
-    revealTimers.push(setTimeout(() => { select(mostImprobable()); fly(); }, 6 * 650 + 300));
-  } else {
-    all.forEach((n) => n.el.classList.add("show"));
-    if (selected) select(selected);
-  }
-}
-
-function mostImprobable() {
-  return nodes.filter((n) => n.depth === 5).sort((a, b) => b.odds - a.odds)[0];
-}
-
-function select(n) {
-  // Clicking a middle card follows its most improbable descendant.
-  while (n.children.length) n = n.children.slice().sort((a, b) => b.odds - a.odds)[0];
-  selected = n;
-  nodes.forEach((m) => { m.el.classList.remove("on"); m.link && m.link.classList.remove("on"); });
-  const path = [];
-  for (let m = n; m; m = m.parent) { path.unshift(m); m.el.classList.add("on"); m.link && m.link.classList.add("on"); }
-  renderStory(path);
-}
-
-function renderStory(path) {
-  const story = document.getElementById("story");
-  const r = rootLabel(path[0]);
-  const items = path.slice(1).map((n, i) =>
-    `<li>${i === 0 ? "" : `<em>${n.conn[L()]}</em> `}${n.text[L()]}</li>`).join("");
-  story.innerHTML = `<h2>${I18N.t("storyTitle")}</h2>
-    <p><strong>${I18N.t("you")}:</strong> ${r.emoji} ${escapeHTML(r.text)}</p>
-    <ol>${items}</ol>
-    <div class="final">${fmt(I18N.t("finalOdds"), bigNum(path[path.length - 1].odds))}</div>
-    <div class="tip">${I18N.t("storyTip")}</div>`;
-  story.hidden = false;
-}
-
-// A little butterfly flutters from the root to the chosen ending.
-function fly() {
-  treeEl.querySelector(".flyer")?.remove();
-  const path = [];
-  for (let m = selected; m; m = m.parent) path.unshift(m);
-  const f = document.createElement("div");
-  f.className = "flyer";
-  f.textContent = "🦋";
-  f.style.left = path[0].x + ROOT_W / 2 - 13 + "px";
-  f.style.top = path[0].y - 70 + "px";
-  treeEl.appendChild(f);
-  path.slice(1).forEach((n, i) => setTimeout(() => {
-    f.style.left = n.x + CARD_W - 20 + "px";
-    f.style.top = n.y - 54 + "px";
-  }, 200 + i * 700));
-}
-
-function start() {
-  tree = generate();
-  selected = null;
-  document.getElementById("empty").hidden = true;
-  document.getElementById("again").disabled = false;
+function begin(text) {
+  const a = analyse(text);
+  ctx = { ...a, used: new Set() };
+  steps = [{ options: optionsFor(ctx, 0, null), chosen: -1 }];
   document.getElementById("story").hidden = true;
-  document.getElementById("stage").scrollLeft = 0;
   render(true);
 }
+function choose(si, oi) {
+  steps[si].chosen = oi;
+  steps = steps.slice(0, si + 1);
+  const opt = steps[si].options[oi];
+  if (si < 4) steps.push({ options: optionsFor(ctx, si + 1, opt.theme), chosen: -1 });
+  render(true, si);
+}
 
-document.getElementById("go").onclick = start;
-document.getElementById("again").onclick = start;
+// ---------- drawing ----------
+function bigNum(n) {
+  if (I18N.lang === "zh") {
+    for (const [v, w] of [[1e16, "亿亿"], [1e12, "万亿"], [1e8, "亿"], [1e4, "万"]]) if (n >= v) return (n / v).toFixed(n / v < 10 ? 1 : 0) + w;
+    return Math.round(n).toLocaleString("zh-CN");
+  }
+  for (const [v, w] of [[1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"], [1e6, "million"]]) if (n >= v) return (n / v).toFixed(n / v < 10 ? 1 : 0) + " " + w;
+  return Math.round(n).toLocaleString("en");
+}
+function themeChip(th) { const x = B.themes[th]; return `<span class="chip">${x.emoji} ${esc(x.name[li()])}</span>`; }
+
+function render(animate, fromStep) {
+  const chain = document.getElementById("chain");
+  chain.innerHTML = "";
+  if (!ctx) return;
+  const root = document.createElement("div");
+  root.className = "rootcard";
+  root.innerHTML = `<span class="big">🦋</span><b>${esc(t("you"))}: ${esc(ctx.text)}</b>
+    <div class="chips">${esc(t("spotted"))} ${ctx.themes.length ? ctx.themes.map(themeChip).join("") : esc(t("nothing"))}</div>
+    <div class="chips">${esc(t("carrying"))} <span class="chip">${esc(ctx.thing[li()])}</span></div>`;
+  chain.appendChild(root);
+
+  let odds = 1;
+  steps.forEach((st, si) => {
+    const thread = document.createElement("div"); thread.className = "thread"; chain.appendChild(thread);
+    const sc = B.scales[si];
+    const box = document.createElement("section");
+    box.className = "step";
+    if (!animate || (fromStep !== undefined && si <= fromStep)) box.style.animation = "none";
+    box.innerHTML = `<div class="stephead"><span class="scale">${sc.emoji}</span><span>${esc(t("step", { n: si + 1 }))} · ${esc(sc.name[li()])}</span><span class="meter"><i style="width:${(si + 1) * 20}%"></i></span>${st.chosen < 0 ? `<span class="pickhint">${esc(t("pick"))}</span>` : ""}</div>`;
+    const grid = document.createElement("div");
+    grid.className = "opts" + (st.chosen >= 0 ? " decided" : "");
+    st.options.forEach((o, oi) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt" + (o.wild ? " wild" : "") + (st.chosen === oi ? " on" : "");
+      if (!animate || (fromStep !== undefined && si <= fromStep)) b.style.animation = "none";
+      const tag = o.wild ? t("wild") : o.theme === "generic" ? sc.emoji : B.themes[o.theme].emoji + " " + B.themes[o.theme].name[li()];
+      b.innerHTML = `<span class="tag">${esc(tag)}</span><br>${esc(optionText(o, ctx))}<span class="odds">${esc(t("odds", { n: bigNum(odds * o.stepOdds) }))}</span>`;
+      b.addEventListener("click", () => { flyTo(b); choose(si, oi); });
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    if (st.chosen < 0) {
+      const f = document.createElement("button");
+      f.className = "btn fate"; f.textContent = t("fate");
+      f.addEventListener("click", () => { const oi = Math.floor(Math.random() * st.options.length); flyTo(grid.children[oi]); choose(si, oi); });
+      box.appendChild(f);
+    } else odds *= st.options[st.chosen].stepOdds;
+    chain.appendChild(box);
+  });
+
+  const last = steps[steps.length - 1];
+  if (steps.length === 5 && last.chosen >= 0) renderStory(odds);
+  else document.getElementById("story").hidden = true;
+  if (animate && fromStep !== undefined) {
+    const target = steps.length === 5 && last.chosen >= 0 ? document.getElementById("story") : chain.lastElementChild;
+    setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+  }
+}
+
+function renderStory(odds) {
+  const story = document.getElementById("story");
+  const items = steps.map((st, si) => `<li>${B.scales[si].emoji} ${esc(optionText(st.options[st.chosen], ctx))}${li() ? "。" : "."}</li>`).join("");
+  const act = I18N.lang === "zh" ? ctx.text : ctx.text.replace(/^(i|you)\s+/i, "");
+  story.innerHTML = `<h2>📖 ${esc(t("storyTitle"))}</h2>
+    <p><strong>${esc(t("you"))}:</strong> 🦋 ${esc(ctx.text)}</p>
+    <ol>${items}</ol>
+    <div class="final">${esc(t("finalOdds", { n: bigNum(odds) }))}</div>
+    <div class="moral">${esc(t("moral", { act }))}</div>
+    <div class="row"><button class="btn primary" id="againBtn">${esc(t("again"))}</button><button class="btn" id="newBtn">${esc(t("newStart"))}</button></div>
+    <div class="tip">${esc(t("tip"))}</div>`;
+  story.hidden = false;
+  story.querySelector("#againBtn").onclick = () => { begin(ctx.text); window.scrollTo({ top: document.getElementById("chain").offsetTop - 20, behavior: "smooth" }); };
+  story.querySelector("#newBtn").onclick = () => { const i = document.getElementById("act"); i.value = ""; i.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+}
+
+// a little butterfly flutters to the card you picked
+function flyTo(el) {
+  document.querySelector(".flyer")?.remove();
+  const r = el.getBoundingClientRect();
+  const f = document.createElement("div");
+  f.className = "flyer"; f.textContent = "🦋";
+  f.style.left = r.left - 30 + "px"; f.style.top = r.top - 40 + "px";
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = r.right - 30 + "px"; f.style.top = r.top - 16 + "px"; }));
+  setTimeout(() => f.remove(), 1200);
+}
+
+// ---------- inputs ----------
+function renderPresets() {
+  const p = document.getElementById("presets");
+  p.innerHTML = `<span class="hint" style="color:var(--muted);font-size:14px;align-self:center">${esc(t("orTry"))}</span>`;
+  B.presets.forEach((x) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = x.emoji + " " + x.text[li()];
+    b.onclick = () => { document.getElementById("act").value = x.text[li()]; begin(x.text[li()]); };
+    p.appendChild(b);
+  });
+}
+document.getElementById("go").onclick = () => begin(document.getElementById("act").value);
+document.getElementById("act").addEventListener("keydown", (e) => { if (e.key === "Enter") begin(e.target.value); });
 
 I18N.init(DICT);
-I18N.onChange(() => { renderPicker(); if (tree) render(false); });
-renderPicker();
+I18N.onChange(() => {
+  renderPresets();
+  if (ctx) { const a = analyse(ctx.text); ctx.thing = a.thing; render(false); }
+});
+renderPresets();
 </script>
 </body>
 </html>
