@@ -34,6 +34,8 @@
   #stage .topping:active { cursor: grabbing; }
   .drop { animation: dropin .6s cubic-bezier(.3,1.5,.5,1) both; animation-delay: var(--d, 0s); }
   @keyframes dropin { from { transform: translateY(-180px); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+  .pour { animation: pour .75s cubic-bezier(.2,.9,.3,1.1) both; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center top; }
+  @keyframes pour { from { transform: scaleY(.15); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
   .wobble { transform-box: fill-box; transform-origin: center bottom; }
   .wobble.go { animation: wobble .9s ease-out; }
   @keyframes wobble { 20% { transform: scale(1.06, .92); } 40% { transform: scale(.95, 1.06); } 60% { transform: scale(1.03, .97); } 80% { transform: scale(.99, 1.01); } }

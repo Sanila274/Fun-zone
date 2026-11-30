@@ -12,6 +12,7 @@
       random: "🎲 Surprise me", make: "✨ Make it!", savePic: "📷 Save picture", addBakery: "🧺 Put it in my bakery",
       bakeryTitle: "🧺 My bakery", emptyShelf: "Desserts you make and keep will show up here.",
       tiers: "How many tiers?", sponge: "Sponge flavor", tierN: ["Bottom tier", "Middle tier", "Top tier"],
+      frostIt: "🧁 Frost the cake!", unfrost: "Scrape the frosting off", cutIt: "🔪 Cut a slice to see inside", uncut: "Put the slice back", frostHint: "Pick your sponge flavours first, then wrap the cake in frosting.",
       filling: "Filling", frosting: "Frosting color", style: "Frosting style", liner: "Cupcake liner",
       cakeFlavor: "Cake flavor", cone: "Cone or cup", scoops: "Scoops", scoopN: "Scoop {n}",
       addScoop: "+ Add a scoop", removeScoop: "− Remove top scoop", kind: "Pudding type", flavor: "Flavor",
@@ -31,6 +32,7 @@
       random: "🎲 随机惊喜", make: "✨ 做出来！", savePic: "📷 保存图片", addBakery: "🧺 放进我的甜品店",
       bakeryTitle: "🧺 我的甜品店", emptyShelf: "你做好并保存的甜品会出现在这里。",
       tiers: "要几层？", sponge: "蛋糕胚口味", tierN: ["底层", "中层", "顶层"],
+      frostIt: "🧁 给蛋糕抹奶油！", unfrost: "把奶油刮掉", cutIt: "🔪 切一块看看里面", uncut: "把那块放回去", frostHint: "先选好蛋糕胚的口味，再给整个蛋糕裹上奶油。",
       filling: "夹心", frosting: "奶油颜色", style: "抹面风格", liner: "纸杯",
       cakeFlavor: "蛋糕口味", cone: "甜筒还是杯子", scoops: "冰淇淋球", scoopN: "第{n}球",
       addScoop: "+ 加一球", removeScoop: "− 拿掉最上面一球", kind: "布丁种类", flavor: "口味",
@@ -50,7 +52,7 @@
   // ---------- state ----------
   const fresh = () => ({
     type: "cake",
-    cake: { tiers: 2, flavors: ["strawberry", "vanilla", "chocolate"], filling: "jam", frosting: "pink", style: "drip" },
+    cake: { tiers: 2, flavors: ["strawberry", "vanilla", "chocolate"], filling: "jam", frosting: "pink", style: "smooth", frosted: false, cut: false },
     cupcake: { liner: "pinkstripe", flavor: "chocolate", frosting: "lavender", style: "swirl" },
     icecream: { cone: "waffle", scoops: ["strawberry", "mint"] },
     pudding: { kind: "flan", flavor: "vanilla" },
@@ -257,9 +259,22 @@
 
   function creamPanel() {
     const c = st[st.type];
-    if (st.type === "cake")
-      return [sub(t("frosting")), chips(P.creams, c.frosting, (id) => set(() => (c.frosting = id), "tier0")()),
-        sub(t("style")), chips(P.frostStyles, c.style, (id) => set(() => (c.style = id), "tier0")(), { dot: false })];
+    if (st.type === "cake") {
+      const frosted = c.frosted !== false;
+      const big = document.createElement("button");
+      big.className = frosted ? "mini" : "btn primary";
+      big.style.margin = "4px 0 6px";
+      big.textContent = frosted ? t("unfrost") : t("frostIt");
+      big.onclick = set(() => { c.frosted = !frosted; if (c.frosted && c.style === "naked") c.style = "smooth"; }, frosted ? null : "frost");
+      const cutBtn = document.createElement("button");
+      cutBtn.className = "mini"; cutBtn.style.marginLeft = "6px";
+      cutBtn.textContent = c.cut ? t("uncut") : t("cutIt");
+      cutBtn.onclick = set(() => (c.cut = !c.cut));
+      const row = document.createElement("div"); row.className = "chips"; row.append(big, cutBtn);
+      if (!frosted) return [sub(t("frostHint")), row];
+      return [row, sub(t("frosting")), chips(P.creams, c.frosting, (id) => set(() => (c.frosting = id), "frost")()),
+        sub(t("style")), chips(P.frostStyles, c.style, (id) => set(() => (c.style = id), "frost")(), { dot: false })];
+    }
     if (st.type === "cupcake")
       return [sub(t("frosting")), chips(P.creams, c.frosting, (id) => set(() => (c.frosting = id), "frost")()),
         sub(t("style")), chips(["swirl", "dome", "rosettes", "none"].map((id) => ({ id })), c.style, (id) => set(() => (c.style = id), "frost")(), { dot: false, label: (x) => t("cupStyles")[x.id] })];
@@ -304,7 +319,7 @@
   function randomize() {
     const ids = (list) => pick(list).id;
     st.type = ids(P.types);
-    st.cake = { tiers: 1 + Math.floor(Math.random() * 3), flavors: [ids(P.flavors), ids(P.flavors), ids(P.flavors)], filling: ids(P.fillings), frosting: ids(P.creams), style: ids(P.frostStyles) };
+    st.cake = { tiers: 1 + Math.floor(Math.random() * 3), flavors: [ids(P.flavors), ids(P.flavors), ids(P.flavors)], filling: ids(P.fillings), frosting: ids(P.creams), style: ids(P.frostStyles), frosted: Math.random() < 0.85, cut: Math.random() < 0.35 };
     st.cupcake = { liner: ids(P.liners), flavor: ids(P.flavors), frosting: ids(P.creams), style: pick(["swirl", "swirl", "dome", "rosettes"]) };
     st.icecream = { cone: ids(P.cones), scoops: Array.from({ length: 1 + Math.floor(Math.random() * 3) }, () => ids(P.flavors)) };
     st.pudding = { kind: ids(P.puddingKinds), flavor: ids(P.flavors) };
@@ -337,7 +352,7 @@
     const c = st[st.type];
     const items = [];
     const add = (list, id) => { if (id) items.push(L(byId(list, id).name)); };
-    if (st.type === "cake") { c.flavors.slice(0, c.tiers).forEach((f) => add(P.flavors, f)); add(P.fillings, c.filling); if (c.style !== "naked") add(P.creams, c.frosting); }
+    if (st.type === "cake") { c.flavors.slice(0, c.tiers).forEach((f) => add(P.flavors, f)); add(P.fillings, c.filling); if (c.style !== "naked" && c.frosted !== false) add(P.creams, c.frosting); }
     if (st.type === "cupcake") { add(P.flavors, c.flavor); if (c.style !== "none") add(P.creams, c.frosting); }
     if (st.type === "icecream") { add(P.cones, c.cone); c.scoops.forEach((f) => add(P.flavors, f)); }
     if (st.type === "pudding") { add(P.puddingKinds, c.kind); add(P.flavors, c.flavor); }

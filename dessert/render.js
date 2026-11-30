@@ -19,7 +19,7 @@
     return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => c(v).toString(16).padStart(2, "0")).join("");
   };
   const g = (key, inner, anim, extra = "") =>
-    `<g data-part="${key}" class="${anim === key || anim === "all" ? "drop" : ""}" ${extra}>${inner}</g>`;
+    `<g data-part="${key}" class="${anim === key || anim === "all" ? (key === "frost" ? "pour" : "drop") : ""}" ${extra}>${inner}</g>`;
 
   // ---------- background, table and plate ----------
   function background(st) {
@@ -117,54 +117,156 @@
     return s;
   }
 
+  // Crumb, chips, fruit bits and zest so each flavor looks different, not just a different colour.
+  function texture(flv, x0, y0, w, h, seed, density = 1) {
+    const r = rng(seed);
+    let s = "";
+    const area = (w * h) / 1000;
+    const pores = Math.round(area * 1.6 * density);
+    for (let i = 0; i < pores; i++) {
+      const x = x0 + r() * w, y = y0 + r() * h;
+      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(0.8 + r() * 1.6).toFixed(1)}" ry="${(0.6 + r() * 1).toFixed(1)}" fill="${flv.dark}" opacity=".55"/>`;
+    }
+    if (flv.bits) {
+      const n = Math.round(area * (flv.bit > 2.5 ? 0.5 : 1.1) * density);
+      for (let i = 0; i < n; i++) {
+        const x = x0 + r() * w, y = y0 + r() * h, c = flv.bits[i % flv.bits.length], sz = flv.bit * (0.7 + r() * 0.6);
+        if (flv.zest) s += `<rect x="${(x - sz * 1.6).toFixed(1)}" y="${(y - sz * 0.35).toFixed(1)}" width="${(sz * 3.2).toFixed(1)}" height="${(sz * 0.7).toFixed(1)}" rx="${(sz * 0.35).toFixed(1)}" fill="${c}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+        else s += `<path d="M${(x - sz).toFixed(1)} ${y.toFixed(1)} q${sz * 0.3} ${-sz} ${sz} ${-sz * 0.9} q${sz} ${sz * 0.2} ${sz} ${sz} q${-sz * 0.4} ${sz} ${-sz} ${sz * 0.9} q${-sz * 0.9} ${-sz * 0.1} ${-sz} ${-sz}Z" fill="${c}"/>`;
+      }
+    }
+    if (flv.ribbon) {
+      for (let i = 0; i < Math.max(1, Math.round(w / 120)); i++) {
+        const y = y0 + h * (0.25 + r() * 0.5), x = x0 + r() * w * 0.3;
+        s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q${w * 0.15} ${-h * 0.25} ${w * 0.3} 0 t${w * 0.3} 0" stroke="${flv.ribbon}" stroke-width="${Math.max(2, h * 0.08).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".8"/>`;
+      }
+    }
+    if (flv.specks) {
+      for (let i = 0; i < Math.round(area * 0.9 * density); i++) {
+        const x = x0 + r() * w, y = y0 + r() * h;
+        s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.4" ry="1.6" fill="${flv.specks}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      }
+    }
+    return s;
+  }
+  // Mix a colour towards white (amt 0..1).
+  const tint = (hex, amt) => {
+    const n = parseInt(hex.slice(1), 16);
+    return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * amt).toString(16).padStart(2, "0")).join("");
+  };
+
   // ---------- desserts ----------
   // Each returns { svg, surface: {cx, cy, rx, ry} } where toppings like to land.
 
+  // The cake starts as bare sponge so you can see each flavour. Frosting goes on afterwards
+  // and wraps the whole tier: a smooth coat, piped shell borders, drips or rosettes.
+  // "Cut a slice" takes the front-right quarter out so you can see the layers inside.
   function cake(st, anim) {
     const c = st.cake;
     const widths = [300, 230, 164], heights = [104, 86, 72];
+    const frosted = c.frosted !== false && c.style !== "naked";
     const cream = byId(P.creams, c.frosting).color;
     const fill = byId(P.fillings, c.filling).color;
     const sauce = byId(P.sauces, st.sauce).color;
     const style = c.style;
-    const opacity = { smooth: 1, drip: 1, rosette: 1, seminaked: 0.55, naked: 0 }[style];
+    const semi = style === "seminaked";
     let y = 424, out = "", top = null;
     for (let i = 0; i < c.tiers; i++) {
       const w = widths[i], h = heights[i], rx = w / 2, ry = 16 + (2 - i) * 2;
       const x0 = 250 - rx, x1 = 250 + rx, yb = y, yt = y - h;
       const flv = byId(P.flavors, c.flavors[i] || c.flavors[0]);
       const body = `M${x0} ${yt} V${yb} A${rx} ${ry} 0 0 0 ${x1} ${yb} V${yt} Z`;
-      let tier = `<clipPath id="tc${i}"><path d="${body}"/></clipPath><g clip-path="url(#tc${i})">`;
-      // three sponge layers with two filling stripes
       const band = (h - 14) / 3;
-      for (let k = 0; k < 3; k++) {
-        const top = yt + k * (band + 7);
-        tier += `<rect x="${x0}" y="${top}" width="${w}" height="${band + ry + 2}" fill="${k % 2 ? flv.color : shade(flv.color, -0.02)}"/>`;
-        if (k < 2) tier += `<rect x="${x0}" y="${top + band}" width="${w}" height="7" fill="${fill}"/>`;
+      // sponge layers with filling between them, drawn into any box
+      const layers = (bx, bw, seed, wavy) => {
+        let L = "";
+        for (let k = 0; k < 3; k++) {
+          const ty = yt + k * (band + 7);
+          L += `<rect x="${bx}" y="${ty}" width="${bw}" height="${band + ry + 2}" fill="${k % 2 ? flv.color : shade(flv.color, -0.025)}"/>`;
+          L += texture(flv, bx, ty + 1, bw, band - 1, seed + k);
+          if (k < 2) {
+            const fy = ty + band;
+            if (wavy) { let d = `M${bx} ${fy + 1}`; for (let q = 0; q <= bw; q += 14) d += ` Q${bx + q + 7} ${fy + (q / 14) % 2 * 3} ${bx + q + 14} ${fy + 1}`; L += `<path d="${d} V${fy + 7} H${bx}Z" fill="${fill}"/>`; }
+            else L += `<rect x="${bx}" y="${fy}" width="${bw}" height="7" fill="${fill}"/>`;
+          }
+        }
+        return L;
+      };
+      const cut = !!c.cut;
+      // the visible outside of the tier (with the front-right quarter removed when cut)
+      const keep = cut ? `M${x0 - 4} ${yt - ry - 30} H${x1 + 4} V${yt} H250 V${yb + ry + 6} H${x0 - 4}Z` : null;
+      let tier = `<clipPath id="tc${i}"><path d="${body}"/></clipPath>`;
+      if (keep) tier += `<clipPath id="tk${i}"><path d="${keep}"/></clipPath>`;
+      let outside = `<g clip-path="url(#tc${i})">` + layers(x0, w, 30 + i * 7, false);
+      // sponge edge crumb so naked cakes look baked
+      if (!frosted || semi) outside += `<rect x="${x0}" y="${yt}" width="${w}" height="${h + ry}" fill="${flv.dark}" opacity=".12"/>`;
+      outside += `</g><path d="${body}" fill="none" stroke="${OUT}" stroke-width="3"/>`;
+      // the frosting coat is its own layer so it can be poured on afterwards
+      let coat = "";
+      if (frosted) {
+        const gid = `cg${i}`;
+        coat += `<defs><linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="${shade(cream, -0.05)}"/><stop offset=".25" stop-color="${tint(cream, 0.35)}"/><stop offset=".7" stop-color="${cream}"/><stop offset="1" stop-color="${shade(cream, -0.1)}"/></linearGradient></defs><g clip-path="url(#tc${i})">`;
+        if (semi) {
+          // scraped: cream only fills the gaps, sponge peeks through in streaks
+          coat += `<path d="${body}" fill="url(#${gid})" opacity=".62"/>`;
+          const r = rng(80 + i);
+          for (let k = 0; k < 7; k++) { const sy = yt + 8 + r() * (h - 10); coat += `<rect x="${x0 + r() * w * 0.5}" y="${sy}" width="${w * (0.2 + r() * 0.4)}" height="${2 + r() * 3}" rx="2" fill="${flv.color}" opacity=".7"/>`; }
+        } else coat += `<path d="${body}" fill="url(#${gid})"/>`;
+        coat += `<rect x="${x0}" y="${yt}" width="${w * 0.1}" height="${h + ry}" fill="#fff" opacity=".16"/></g><path d="${body}" fill="none" stroke="${OUT}" stroke-width="3"/>`;
       }
-      tier += specks(flv, 250, (yt + yb) / 2, rx, 30 + i, 18);
-      if (opacity > 0) tier += `<path d="${body}" fill="${cream}" fill-opacity="${opacity}"/>`;
-      tier += `<rect x="${x0}" y="${yt}" width="${w * 0.12}" height="${h + ry}" fill="#fff" opacity=".18"/></g>`;
-      tier += `<path d="${body}" fill="none" stroke="${OUT}" stroke-width="3"/>`;
-      const topColor = opacity >= 0.5 ? cream : flv.color;
-      if (style === "drip") tier += drips(sauce || shade(cream, -0.12), 250, yt, rx, ry, 11 + i, 34);
-      tier += `<ellipse cx="250" cy="${yt}" rx="${rx}" ry="${ry}" fill="${style === "drip" ? sauce || shade(cream, -0.12) : topColor}" stroke="${OUT}" stroke-width="3"/>`;
-      if (style === "rosette") {
-        let ros = "";
+      // top of the tier
+      const topFill = frosted && !semi ? cream : semi ? tint(cream, 0.1) : shade(flv.color, -0.06);
+      let topPart = `<ellipse cx="250" cy="${yt}" rx="${rx}" ry="${ry}" fill="${style === "drip" && frosted ? sauce || shade(cream, -0.14) : topFill}" stroke="${OUT}" stroke-width="3"/>`;
+      if (!frosted) topPart += `<clipPath id="tt${i}"><ellipse cx="250" cy="${yt}" rx="${rx - 2}" ry="${ry - 2}"/></clipPath><g clip-path="url(#tt${i})">${texture(flv, x0, yt - ry, w, ry * 2, 90 + i, 0.6)}</g>`;
+      const clipKeep = (x) => (keep ? `<g clip-path="url(#tk${i})">${x}</g>` : x);
+      if (frosted) { tier += clipKeep(outside); coat = clipKeep(coat + topPart); }
+      else tier += clipKeep(outside + topPart);
+      // the cut face: layers inside, a rim of frosting around it
+      if (cut) {
+        const coat = frosted ? (semi ? 3 : 6) : 0;
+        let face = `<g clip-path="url(#tf${i})"><clipPath id="tf${i}"><rect x="250" y="${yt}" width="${rx}" height="${h}"/></clipPath>${layers(250, rx, 50 + i * 7, true)}`;
+        if (coat) face += `<rect x="250" y="${yt}" width="${rx}" height="${coat}" fill="${cream}"/><rect x="${x1 - coat}" y="${yt}" width="${coat}" height="${h}" fill="${shade(cream, -0.05)}"/>`;
+        face += `<rect x="250" y="${yt}" width="8" height="${h}" fill="#000" opacity=".06"/></g>`;
+        face += `<rect x="250" y="${yt}" width="${rx}" height="${h}" fill="none" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>`;
+        tier += face;
+      }
+      let deco = "";
+      if (frosted && style === "drip") {
+        const dr = drips(sauce || shade(cream, -0.14), 250, yt, rx, ry, 11 + i, 34);
+        deco += cut ? `<g clip-path="url(#tk${i})">${dr}</g>` : dr;
+      }
+      if (frosted) {
+        // piped shell border along the bottom edge, and pearls along the top edge
+        const shells = (cy, size, count, col, front) => {
+          let sh = "";
+          for (let k = 0; k <= count; k++) {
+            const x = x0 + 4 + (k / count) * (w - 8), tt = (x - 250) / rx;
+            if (cut && x > 250) continue;
+            const ey = cy + (front ? 1 : -1) * ry * Math.sqrt(Math.max(0, 1 - tt * tt));
+            sh += `<g transform="translate(${x.toFixed(1)},${ey.toFixed(1)})"><path d="M${-size} 1 Q${-size} ${-size * 1.1} 0 ${-size} Q${size * 1.2} ${-size * 0.6} ${size} 1 Q0 ${size * 0.7} ${-size} 1Z" fill="${col}" stroke="${OUT}" stroke-width="1.6"/><path d="M${-size * 0.4} ${-size * 0.5} q${size * 0.4} ${size * 0.5} ${size * 0.9} 0" stroke="${shade(col, -0.12)}" stroke-width="1.4" fill="none"/></g>`;
+          }
+          return sh;
+        };
+        if (!semi) deco += shells(yb, 7, Math.round(w / 15), cream, true);
+        if (style === "smooth") deco += shells(yt, 4.5, Math.round(w / 12), tint(cream, 0.15), true);
+      }
+      if (frosted && style === "rosette") {
         const n = Math.round(w / 30);
         for (let k = 0; k <= n; k++) {
-          const x = x0 + 10 + (k / n) * (w - 20), t = (x - 250) / rx;
-          const ey = yt + ry * Math.sqrt(Math.max(0, 1 - t * t));
-          ros += `<g transform="translate(${x},${ey})"><circle r="12" fill="${cream}" stroke="${OUT}" stroke-width="2"/><path d="M-5 -2 a5 5 0 1 1 5 5 a3 3 0 1 1 -3 -3" stroke="${shade(cream, -0.15)}" stroke-width="2" fill="none"/></g>`;
+          const x = x0 + 10 + (k / n) * (w - 20), tt = (x - 250) / rx;
+          if (cut && x > 250) continue;
+          const ey = yt + ry * Math.sqrt(Math.max(0, 1 - tt * tt));
+          deco += `<g transform="translate(${x},${ey})"><circle r="12" fill="${cream}" stroke="${OUT}" stroke-width="2"/><path d="M-5 -2 a5 5 0 1 1 5 5 a3 3 0 1 1 -3 -3" stroke="${shade(cream, -0.15)}" stroke-width="2" fill="none"/></g>`;
         }
-        tier += ros;
       }
       out += g("tier" + i, tier, anim, `style="--d:${i * 0.12}s"`);
+      deco = coat + deco;
+      if (deco) out += g("frost", deco, anim === "frost" ? "frost" : anim === "all" || anim === "tier" + i ? "frost" : null, `style="--d:${i * 0.12}s"`);
       top = { cx: 250, cy: yt, rx, ry };
       y = yt + 4;
     }
     let extra = "";
-    if (sauce && style !== "drip") extra += drizzle(sauce, top.cx, top.cy, top.rx, top.ry, 5);
+    if (sauce && !(frosted && style === "drip")) extra += drizzle(sauce, top.cx, top.cy, top.rx, top.ry, 5);
     extra += sprinkleField(st, top.cx, top.cy, top.rx, top.ry, 46, 9);
     return { svg: out + g("sauce", extra, anim), surface: top };
   }
@@ -179,7 +281,7 @@
     let lin = `<g clip-path="url(#lc)"><rect x="130" y="296" width="240" height="140" fill="${liner.a}"/>`;
     for (let i = 0; i < 12; i++) lin += `<path d="M${142 + i * 19} 300 L${172 + i * 13.2} 424" stroke="${liner.b}" stroke-width="8"/>`;
     lin += `</g><path d="M140 300 L172 424 H328 L360 300Z" fill="none" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>`;
-    const dome = `<path d="M132 302 Q132 246 250 240 Q368 246 368 302 Z" fill="${flv.color}" stroke="${OUT}" stroke-width="3"/>${specks(flv, 250, 278, 60, 4, 10)}`;
+    const dome = `<clipPath id="dm"><path d="M132 302 Q132 246 250 240 Q368 246 368 302 Z"/></clipPath><path d="M132 302 Q132 246 250 240 Q368 246 368 302 Z" fill="${flv.color}"/><g clip-path="url(#dm)">${texture(flv, 132, 240, 236, 62, 4)}<rect x="132" y="240" width="236" height="62" fill="${flv.dark}" opacity=".1"/></g><path d="M132 302 Q132 246 250 240 Q368 246 368 302 Z" fill="none" stroke="${OUT}" stroke-width="3"/>`;
     s += g("base", lin + dome, anim);
     let fr = "", surface;
     if (c.style === "swirl") {
@@ -243,8 +345,10 @@
       }
       skirt += ` L${250 + r + 4} ${cy + 6}Z`;
       const scoop = `<path d="${skirt}" fill="${flv.dark}" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="250" cy="${cy - 4}" r="${r}" fill="${flv.color}" stroke="${OUT}" stroke-width="3"/>
-        ${specks(flv, 250, cy - 4, r, 40 + i, 16)}
+        <clipPath id="sc${i}"><circle cx="250" cy="${cy - 4}" r="${r}"/></clipPath>
+        <circle cx="250" cy="${cy - 4}" r="${r}" fill="${flv.color}"/>
+        <g clip-path="url(#sc${i})">${texture(flv, 250 - r, cy - 4 - r, r * 2, r * 2, 40 + i, 0.55)}<circle cx="${250 + r * 0.35}" cy="${cy + r * 0.3}" r="${r}" fill="${flv.dark}" opacity=".18"/></g>
+        <circle cx="250" cy="${cy - 4}" r="${r}" fill="none" stroke="${OUT}" stroke-width="3"/>
         <ellipse cx="${250 - r * 0.4}" cy="${cy - r * 0.5}" rx="${r * 0.22}" ry="${r * 0.14}" fill="#fff" opacity=".45" transform="rotate(-30 ${250 - r * 0.4} ${cy - r * 0.5})"/>`;
       out += g("scoop" + i, scoop, anim, `style="--d:${i * 0.12}s"`);
       surface = { cx: 250, cy: cy - r * 0.75, rx: r * 0.7, ry: r * 0.25 };
@@ -265,12 +369,14 @@
     if (c.kind === "jelly") {
       s += `<path d="${body}" fill="${flv.color}" fill-opacity=".8" stroke="${OUT}" stroke-width="3"/>
             ${[200, 250, 300].map((x) => `<path d="M${x} 256 Q${x + (x - 250) * 0.18} 340 ${x + (x - 250) * 0.3} 420" stroke="${shade(flv.color, -0.1)}" stroke-width="5" fill="none" opacity=".7"/>`).join("")}
+            <clipPath id="pj"><path d="${body}"/></clipPath><g clip-path="url(#pj)" opacity=".85">${flv.bits ? texture({ ...flv, dark: shade(flv.color, -0.05) }, 150, 270, 200, 150, 36, 0.4) : ""}</g>
             <path d="M176 280 Q172 340 160 400" stroke="#fff" stroke-width="8" opacity=".55" fill="none" stroke-linecap="round"/>
             <ellipse cx="250" cy="254" rx="80" ry="10" fill="${shade(flv.color, 0.08)}" stroke="${OUT}" stroke-width="3"/>`;
     } else {
-      const baseCol = c.kind === "pannacotta" ? "#fffaf0" : flv.color;
+      const baseCol = c.kind === "pannacotta" ? tint(flv.color, 0.55) : flv.color;
       const topCol = sauce || (c.kind === "flan" ? "#a8541c" : flv.color);
       s += `<path d="${body}" fill="${baseCol}" stroke="${OUT}" stroke-width="3"/>
+            <clipPath id="pb"><path d="${body}"/></clipPath><g clip-path="url(#pb)">${texture({ ...flv, dark: shade(baseCol, -0.08) }, 140, 250, 222, 174, 35, 0.35)}<path d="M300 250 L360 424 H330 L280 250Z" fill="${flv.dark}" opacity=".12"/></g>
             <path d="M178 290 Q174 350 162 404" stroke="#fff" stroke-width="7" opacity=".5" fill="none" stroke-linecap="round"/>
             ${drips(topCol, 250, 256, 82, 12, 31, 30)}`;
     }
@@ -293,7 +399,8 @@
     }
     const p = byId(P.plates, st.plate);
     const dough = `<ellipse cx="${cx}" cy="${cy + 12}" rx="152" ry="98" fill="${flv.dark}" stroke="${OUT}" stroke-width="3"/>
-      <ellipse cx="${cx}" cy="${cy}" rx="150" ry="94" fill="${flv.color}" stroke="${OUT}" stroke-width="3"/>`;
+      <ellipse cx="${cx}" cy="${cy}" rx="150" ry="94" fill="${flv.color}" stroke="${OUT}" stroke-width="3"/>
+      <clipPath id="dn"><ellipse cx="${cx}" cy="${cy}" rx="148" ry="92"/></clipPath><g clip-path="url(#dn)">${texture(flv, cx - 150, cy - 94, 300, 188, 42, 0.4)}</g>`;
     const gl = `<path d="${wavy}Z" fill="${glaze}" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>
       <path d="M160 260 Q200 228 252 224" stroke="#fff" stroke-width="7" opacity=".45" fill="none" stroke-linecap="round"/>
       <ellipse cx="${cx}" cy="${cy}" rx="48" ry="28" fill="${shade(glaze, -0.08)}" stroke="${OUT}" stroke-width="3"/>
