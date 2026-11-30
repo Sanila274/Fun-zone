@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-i18n="pageTitle">Side Quest</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  :root { --gold: #ffcf3d; --ink: #3b2a22; --paper: #fff8e8; --paper-2: #f6e8c8; --grass: #7cc66b; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #2f2a24; --paper-2: #3a3229; } }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
+  h1 { font-size: clamp(26px, 5vw, 40px); margin: 8px 0 4px; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 720px; }
+  .screen[hidden] { display: none !important; }
+
+  /* ---------- character creator ---------- */
+  .create { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 780px) { .create { grid-template-columns: 1fr; } }
+  .preview-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); text-align: center; position: sticky; top: 10px; }
+  @media (max-width: 780px) { .preview-card { position: static; } }
+  #heroPreview { width: 100%; max-width: 260px; aspect-ratio: 1; display: block; margin: 0 auto; border-radius: 16px; background: radial-gradient(circle at 50% 70%, #bfe8a8, #8fd07a 70%); }
+  .preview-card .pname { font-weight: 800; font-size: 22px; margin: 8px 0 2px; min-height: 28px; word-break: break-word; }
+  .preview-card .pkind { color: var(--muted); font-size: 14px; }
+  .field { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+  .field h3 { margin: 0 0 8px; font-size: 16px; }
+  .field input[type=text] { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); box-sizing: border-box; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick { border: 2px solid var(--line); background: var(--bg); border-radius: 14px; padding: 4px 6px 6px; cursor: pointer; color: var(--text); font: inherit; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; }
+  .pick canvas { width: 54px; height: 54px; }
+  .pick[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+  .swatch.none { background: repeating-linear-gradient(45deg, #ddd 0 4px, #fff 4px 8px); }
+  .go-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn.big { font-size: 18px; padding: 12px 22px; }
+
+  /* ---------- level map ---------- */
+  .map-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .hero-badge { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px 4px 4px; }
+  .hero-badge canvas { width: 44px; height: 44px; border-radius: 50%; background: #bfe8a8; }
+  .area { border-radius: 22px; padding: 14px 16px 18px; margin-bottom: 14px; border: 1px solid var(--line); position: relative; overflow: hidden; }
+  .area.village { background: linear-gradient(160deg, #d8f2c4, #a9dc8e); }
+  .area.town { background: linear-gradient(160deg, #ffe6c2, #f3c48d); }
+  .area.castle { background: linear-gradient(160deg, #e3dcff, #b9aef0); }
+  .area h2 { margin: 0 0 2px; font-size: 20px; color: #2a2622; }
+  .area .sub { margin: 0 0 12px; color: #4b4036; font-size: 14px; }
+  .area.locked > .levels { filter: grayscale(.8); opacity: .55; pointer-events: none; }
+  .lockmsg { position: absolute; top: 14px; right: 16px; background: rgba(255,255,255,.85); color: #2a2622; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .lvl { border: 0; border-radius: 16px; background: rgba(255,255,255,.88); color: #2a2622; padding: 10px 8px; cursor: pointer; font: inherit; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.12); display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 92px; }
+  .lvl:hover { transform: translateY(-2px); }
+  .lvl .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--gold); color: #3b2a22; border: 2px solid #3b2a22; }
+  .lvl .t { font-size: 12.5px; line-height: 1.25; }
+  .lvl.done .num { background: #6fd08c; }
+  .lvl.locked { cursor: not-allowed; opacity: .55; }
+  .lvl.locked .num { background: #ccc; }
+  .lvl.next { outline: 3px solid #ff8a3d; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { outline-color: #ffd84d; } }
+
+  /* ---------- game ---------- */
+  #game { position: relative; }
+  .hud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .hud .title { font-weight: 800; font-size: 17px; flex: 1 1 200px; min-width: 0; }
+  .hud .title small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .tokens { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; white-space: nowrap; }
+  .hud .btn { padding: 7px 12px; }
+  .viewport { position: relative; border-radius: 18px; overflow: hidden; border: 3px solid var(--ink); background: #1f2a1c; box-shadow: var(--shadow); }
+  #view { display: block; width: 100%; height: min(68vh, 640px); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  @media (max-width: 700px) { #view { height: 58vh; } }
+  #mini { position: absolute; top: 8px; right: 8px; border-radius: 8px; border: 2px solid rgba(59,42,34,.8); background: #000; opacity: .92; pointer-events: none; }
+  .roomname { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(59,42,34,.82); color: #fff; padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; pointer-events: none; white-space: nowrap; }
+  .fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .18s; }
+  .fade.on { opacity: 1; }
+  .toasts { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; max-width: 60%; }
+  .toast { background: rgba(255,248,232,.96); color: #3b2a22; border: 2px solid var(--ink); border-radius: 12px; padding: 5px 10px; font-weight: 700; font-size: 14px; animation: toast 2.8s ease forwards; }
+  @keyframes toast { 0% { opacity: 0; transform: translateY(-6px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  .dialog { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #fff8e8; color: #3b2a22; border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px 12px; display: grid; grid-template-columns: 76px 1fr; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .dialog canvas { width: 76px; height: 76px; border-radius: 12px; background: #e6f4d8; border: 2px solid #e0cfa5; }
+  .dialog .who { font-weight: 800; font-size: 15px; color: #b8552a; }
+  .dialog .txt { font-size: 16px; line-height: 1.4; min-height: 44px; }
+  .dialog .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .dialog .opts button { font: inherit; font-weight: 700; border: 2px solid var(--ink); background: #ffe38a; color: #3b2a22; border-radius: 12px; padding: 6px 14px; cursor: pointer; }
+  .dialog .opts button:hover { background: #ffd34d; }
+  .dialog .more { position: absolute; right: 14px; bottom: 8px; font-size: 13px; color: #9a7b55; animation: bob 1s infinite; }
+  @keyframes bob { 50% { transform: translateY(3px); } }
+  @media (max-width: 600px) { .dialog { grid-template-columns: 54px 1fr; } .dialog canvas { width: 54px; height: 54px; } .dialog .txt { font-size: 15px; } }
+
+  .panel { position: absolute; top: 10px; left: 10px; bottom: 10px; width: min(360px, calc(100% - 20px)); background: #fff8e8; color: #3b2a22; border: 3px solid var(--ink); border-radius: 16px; padding: 12px 14px; overflow: auto; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .panel h3 { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .panel .x { border: 0; background: none; font-size: 20px; cursor: pointer; color: #3b2a22; }
+  .q { border-top: 1px dashed #d9c49a; padding: 8px 0; }
+  .q b { display: block; }
+  .q .d { font-size: 14px; color: #6f5a40; }
+  .q.done { opacity: .6; }
+  .q.done b::before { content: "✅ "; }
+  .q.main b::before { content: "⭐ "; }
+  .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .bag div { background: #fff; border: 2px solid #e0cfa5; border-radius: 12px; padding: 6px; text-align: center; font-size: 12.5px; }
+  .bag div span { display: block; font-size: 28px; }
+  .empty { color: #8a7656; font-size: 14px; }
+
+  .pad { display: none; margin-top: 10px; justify-content: space-between; align-items: center; user-select: none; -webkit-user-select: none; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 4px; }
+  .dpad button, .abtn { border: 2px solid var(--ink); background: var(--surface); color: var(--text); border-radius: 14px; font-size: 22px; touch-action: none; }
+  .dpad button:active, .abtn:active, .dpad button.held { background: #ffe38a; color: #3b2a22; }
+  .abtn { width: 78px; height: 78px; border-radius: 50%; font-weight: 800; font-size: 16px; }
+  @media (pointer: coarse) { .pad { display: flex; } }
+  body.touch .pad { display: flex; }
+  body.touch .help .keys { display: none; }
+  @media (max-width: 700px) {
+    body.touch #view { height: 48vh; }
+    .dpad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 44px); }
+    .abtn { width: 70px; height: 70px; }
+    .hud .btn { padding: 6px 10px; font-size: 14px; }
+    .hud .title { font-size: 15px; flex-basis: 100%; order: -1; }
+    .toast { font-size: 12.5px; }
+  }
+  .help { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
+  @media (pointer: coarse) { .help .keys { display: none; } }
+
+  .modal { position: fixed; inset: 0; background: rgba(20,14,8,.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+  .modal .card { background: #fff8e8; color: #3b2a22; border: 3px solid var(--ink); border-radius: 22px; padding: 18px 20px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .modal h2 { margin: 6px 0; font-size: 26px; }
+  .modal .big { font-size: 48px; }
+  .modal p { margin: 6px 0 14px; }
+  .modal .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .modal .btn { color: #3b2a22; background: #fff; }
+  .modal .btn.primary { color: #fff; background: var(--accent); }
+  .confetti { position: fixed; top: -20px; font-size: 22px; pointer-events: none; z-index: 60; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="../" data-i18n="back">← Fun Zone</a>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button data-lang="en">English</button><button data-lang="zh">中文</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. make your hero -->
+  <section id="create" class="screen" hidden>
+    <h1>🗺️ <span data-i18n="title">Side Quest</span></h1>
+    <p class="lede" data-i18n="lede">Help the villagers with their little side quests to earn what you need for the big main quest. First, make your hero!</p>
+    <div class="create">
+      <div class="preview-card">
+        <canvas id="heroPreview" width="520" height="520"></canvas>
+        <div class="pname" id="pName"></div>
+        <div class="pkind" id="pKind"></div>
+      </div>
+      <div>
+        <div class="field"><h3 data-i18n="pickHero">1. Pick your hero</h3><div class="chips" id="heroChips"></div></div>
+        <div class="field"><h3 data-i18n="nameHero">2. Name your hero</h3>
+          <input type="text" id="nameInput" maxlength="16" data-i18n-placeholder="namePh" placeholder="Type a name…" autocomplete="off"></div>
+        <div class="field"><h3 data-i18n="pickHat">3. Pick a hat</h3><div class="chips" id="hatChips"></div>
+          <h3 style="margin-top:12px" data-i18n="hatColor">Hat colour</h3><div class="chips" id="hatColors"></div></div>
+        <div class="field"><h3 data-i18n="shirtColor">4. Outfit colour</h3><div class="chips" id="shirtColors"></div>
+          <div id="skinWrap"><h3 style="margin-top:12px" data-i18n="skin">Skin</h3><div class="chips" id="skinColors"></div>
+          <h3 style="margin-top:12px" data-i18n="hairColor">Hair</h3><div class="chips" id="hairColors"></div></div></div>
+        <div class="go-row"><button class="btn primary big" id="startBtn" data-i18n="start">Start adventure!</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. pick a level -->
+  <section id="levels" class="screen" hidden>
+    <h1>🗺️ <span data-i18n="title">Side Quest</span></h1>
+    <div class="map-head">
+      <div class="hero-badge"><canvas id="badge" width="88" height="88"></canvas><b id="badgeName"></b></div>
+      <button class="btn" id="editHero" data-i18n="editHero">Change hero</button>
+    </div>
+    <p class="lede" data-i18n="mapLede">Each level has one main quest. Talk to everyone, solve their side quests, and collect enough to finish it. Finish a level to unlock the next one.</p>
+    <div id="areaList"></div>
+  </section>
+
+  <!-- 3. play -->
+  <section id="game" class="screen" hidden>
+    <div class="hud">
+      <button class="btn" id="toMap" data-i18n="toMap">← Levels</button>
+      <div class="title" id="lvlTitle"></div>
+      <div class="tokens" id="tokens"></div>
+      <button class="btn" id="questBtn">📜 <span data-i18n="quests">Quests</span></button>
+      <button class="btn" id="bagBtn">🎒 <span data-i18n="bag">Bag</span></button>
+    </div>
+    <div class="viewport" id="vp">
+      <canvas id="view"></canvas>
+      <canvas id="mini"></canvas>
+      <div class="roomname" id="roomName" hidden></div>
+      <div class="toasts" id="toasts"></div>
+      <div class="panel" id="panel" hidden></div>
+      <div class="dialog" id="dialog" hidden>
+        <canvas id="portrait" width="152" height="152"></canvas>
+        <div><div class="who" id="who"></div><div class="txt" id="txt"></div><div class="opts" id="opts"></div></div>
+        <div class="more" id="more">▼</div>
+      </div>
+      <div class="fade" id="fade"></div>
+    </div>
+    <div class="pad" id="pad">
+      <div class="dpad">
+        <span></span><button data-dir="up" aria-label="up">▲</button><span></span>
+        <button data-dir="left" aria-label="left">◀</button><span></span><button data-dir="right" aria-label="right">▶</button>
+        <span></span><button data-dir="down" aria-label="down">▼</button><span></span>
+      </div>
+      <button class="abtn" id="aBtn" data-i18n="talk">Talk</button>
+    </div>
+    <p class="help"><span class="keys" data-i18n="helpKeys">Arrow keys or WASD to walk, Space to talk, Q for quests, B for your bag. </span><span data-i18n="helpTap">Tap anywhere to walk there. Walk into doors to go inside.</span>
+      <button class="btn" id="restartBtn" style="padding:3px 10px;font-size:13px;margin-left:6px" data-i18n="restart">Restart level</button></p>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="card" id="modalCard"></div></div>
+
+<script src="../shared/i18n.js"></script>
+<script src="data.js"></script>
+<script src="gen.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
