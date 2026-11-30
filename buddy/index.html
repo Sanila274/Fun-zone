@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="pageTitle">Circle Buddy</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 48px; }
+  h1 { font-size: clamp(26px, 5vw, 40px); margin: 8px 0 4px; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); margin: 0 0 16px; }
+
+  .stage-wrap {
+    border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line);
+    box-shadow: var(--shadow); background: #bfe6ff; position: relative;
+  }
+  #stage { display: block; width: 100%; height: auto; aspect-ratio: 600 / 360; }
+  .caption {
+    min-height: 1.6em; text-align: center; font-weight: 600; font-size: 18px; margin: 12px 0 4px;
+  }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row input[type=text] {
+    flex: 1 1 200px; min-width: 0; font: inherit; font-size: 16px; padding: 10px 14px;
+    border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text);
+  }
+  .row input[type=text]:focus { outline: none; border-color: var(--accent); }
+  .label { font-weight: 600; margin: 0 0 8px; }
+  .colors { display: flex; gap: 8px; margin: 10px 0 2px; flex-wrap: wrap; }
+  .colors button {
+    width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.15);
+  }
+  .colors button[aria-pressed="true"] { border-color: var(--text); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip {
+    font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 999px; padding: 5px 11px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip:disabled { opacity: .5; cursor: default; }
+  .small { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .linkish { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+
+  /* ---------- the buddy ---------- */
+  #stage :is(.arm, .leg, .eye, .mouth-o, #body-g, #idle, .bob, .spin, .sway, .pop, .twinkle, .floatup) { transform-box: fill-box; }
+  .arm-r { transform-origin: left top; }
+  .arm-l { transform-origin: right top; }
+  .leg { transform-origin: center top; }
+  .eye { transform-origin: center; animation: blink 4s infinite; }
+  .eye:nth-child(2) { animation-delay: .02s; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  #body-g { transform-origin: center bottom; }
+  #idle { animation: breathe 2.4s ease-in-out infinite; transform-origin: center bottom; }
+  @keyframes breathe { 50% { transform: scale(1.03, .97); } }
+
+  .sleeping .eye { display: none; }
+  .closed-eyes { display: none; }
+  .sleeping .closed-eyes { display: inline; }
+  .mouth-o, .mouth-big { display: none; }
+  .happy .mouth-smile, .chomp .mouth-smile, .sing .mouth-smile { display: none; }
+  .happy .mouth-big { display: inline; }
+  .chomp .mouth-o, .sing .mouth-o { display: inline; transform-origin: center; animation: chomp .3s infinite alternate; }
+  @keyframes chomp { to { transform: scaleY(.3); } }
+
+  .walking .leg-l { animation: step .36s ease-in-out infinite alternate; }
+  .walking .leg-r { animation: step .36s ease-in-out infinite alternate-reverse; }
+  .walking .arm-l { animation: swing .36s ease-in-out infinite alternate; }
+  .walking .arm-r { animation: swing .36s ease-in-out infinite alternate-reverse; }
+  .walking #body-g { animation: hop .18s ease-in-out infinite alternate; }
+  @keyframes step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  @keyframes swing { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+  @keyframes hop { to { transform: translateY(-3px); } }
+
+  .waving .arm-r { animation: wave .3s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: rotate(-120deg); } to { transform: rotate(-80deg); } }
+  .arms-up .arm-r { transform: rotate(-110deg); }
+  .arms-up .arm-l { transform: rotate(110deg); }
+  .hold .arm-r { transform: rotate(-35deg); }
+
+  .dancing #body-g { animation: dance .5s ease-in-out infinite alternate; }
+  .dancing .arm-r { animation: wave .25s ease-in-out infinite alternate; }
+  .dancing .arm-l { animation: wavel .25s ease-in-out infinite alternate; }
+  .dancing .leg-l { animation: step .25s infinite alternate; }
+  @keyframes dance { from { transform: rotate(-12deg) translateY(0); } to { transform: rotate(12deg) translateY(-6px); } }
+  @keyframes wavel { from { transform: rotate(120deg); } to { transform: rotate(80deg); } }
+
+  .jumping #body-g { animation: jump .6s cubic-bezier(.3,.7,.4,1) infinite; }
+  @keyframes jump {
+    0%, 100% { transform: translateY(0) scale(1.1, .9); }
+    15% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-60px) scale(.95, 1.05); }
+    85% { transform: translateY(0) scale(1, 1); }
+  }
+  .tilt #body-g { transform: rotate(-12deg); transition: transform .3s; }
+  .bob { animation: bob 1.6s ease-in-out infinite; transform-origin: center; }
+  @keyframes bob { 50% { transform: translateY(5px) rotate(2deg); } }
+  .spin { animation: spin .5s linear infinite; transform-origin: center; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .floatup { animation: floatup 2s ease-out infinite; }
+  @keyframes floatup { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-70px); opacity: 0; } }
+  .fall { animation: fall .8s linear infinite; }
+  @keyframes fall { from { transform: translateY(-60px); } to { transform: translateY(380px); } }
+  .slide { animation: slide 3s linear infinite; }
+  @keyframes slide { to { transform: translateX(-80px); } }
+  .pop { animation: pop .4s cubic-bezier(.3,1.6,.5,1) both; transform-origin: center bottom; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  .sway { animation: sway 1.4s ease-in-out infinite alternate; transform-origin: center bottom; }
+  @keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .twinkle { animation: twinkle 1.5s ease-in-out infinite alternate; }
+  @keyframes twinkle { to { opacity: .3; } }
+  .fadeout { transition: opacity .4s; opacity: 0; }
+  #pos { transition: opacity .4s; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="../" data-i18n="back">← Fun Zone</a>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button data-lang="en">English</button><button data-lang="zh">中文</button>
+  </div>
+</header>
+
+<main>
+  <h1>🟠 <span data-i18n="title">Circle Buddy</span></h1>
+  <p class="lede" data-i18n="lede">A tiny round friend who does whatever you ask. Give them a name, then tell them what to do.</p>
+
+  <div class="stage-wrap">
+    <svg id="stage" viewBox="0 0 600 360" role="img" aria-label="Circle Buddy">
+      <g id="bg"></g>
+      <g id="back"></g>
+      <g id="pos" transform="translate(300,236)">
+        <g id="bobber"><g id="flip">
+          <g id="carryBack"></g>
+          <g id="buddy">
+            <g id="body-g">
+              <g id="idle">
+                <g class="leg leg-l"><path d="M-14 30 L-16 56" stroke="#3b2f2f" stroke-width="5" stroke-linecap="round"/><ellipse cx="-19" cy="58" rx="9" ry="5" fill="#3b2f2f"/></g>
+                <g class="leg leg-r"><path d="M14 30 L16 56" stroke="#3b2f2f" stroke-width="5" stroke-linecap="round"/><ellipse cx="19" cy="58" rx="9" ry="5" fill="#3b2f2f"/></g>
+                <g class="arm arm-l"><path d="M-36 4 L-54 18" stroke="#3b2f2f" stroke-width="5" stroke-linecap="round"/><circle cx="-56" cy="20" r="6" fill="#3b2f2f"/></g>
+                <g class="arm arm-r"><path d="M36 4 L54 18" stroke="#3b2f2f" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="20" r="6" fill="#3b2f2f"/></g>
+                <circle id="bodyCircle" r="40" fill="#ffb347" stroke="#3b2f2f" stroke-width="3.5"/>
+                <ellipse cx="-12" cy="-16" rx="10" ry="6" fill="#fff" opacity=".35" transform="rotate(-30 -12 -16)"/>
+                <ellipse cx="-24" cy="10" rx="7" ry="4.5" fill="#ff7b9c" opacity=".55"/>
+                <ellipse cx="24" cy="10" rx="7" ry="4.5" fill="#ff7b9c" opacity=".55"/>
+                <g class="eyes">
+                  <g class="eye"><ellipse cx="-13" cy="-4" rx="6" ry="8" fill="#2a2020"/><circle cx="-11" cy="-7" r="2.4" fill="#fff"/></g>
+                  <g class="eye"><ellipse cx="13" cy="-4" rx="6" ry="8" fill="#2a2020"/><circle cx="15" cy="-7" r="2.4" fill="#fff"/></g>
+                </g>
+                <g class="closed-eyes" stroke="#2a2020" stroke-width="3" fill="none" stroke-linecap="round">
+                  <path d="M-19 -3 Q-13 2 -7 -3"/><path d="M7 -3 Q13 2 19 -3"/>
+                </g>
+                <path class="mouth-smile" d="M-6 10 Q0 16 6 10" stroke="#2a2020" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path class="mouth-big" d="M-9 9 Q0 22 9 9 Z" fill="#2a2020"/>
+                <ellipse class="mouth-o" cx="0" cy="13" rx="5" ry="6" fill="#2a2020"/>
+                <g id="hat"></g>
+              </g>
+            </g>
+          </g>
+          <g id="carry"></g>
+        </g></g>
+        <text id="nameTag" x="0" y="-60" text-anchor="middle" font-size="16" font-weight="700"
+              fill="#3b2f2f" stroke="#fff" stroke-width="4" paint-order="stroke"
+              font-family="system-ui, sans-serif"></text>
+      </g>
+      <g id="front"></g>
+    </svg>
+  </div>
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <!-- step 1: name -->
+  <section class="panel" id="namePanel">
+    <p class="label" data-i18n="nameLabel">First, give your buddy a name</p>
+    <div class="row">
+      <input type="text" id="nameInput" maxlength="16" data-i18n-placeholder="namePh" placeholder="e.g. Bobo">
+      <button class="btn primary" id="nameBtn" data-i18n="nameBtn">That's the name!</button>
+    </div>
+    <div class="colors" id="colors" aria-label="Color"></div>
+  </section>
+
+  <!-- step 2: prompts -->
+  <section class="panel" id="playPanel" hidden>
+    <p class="label" id="askLabel"></p>
+    <form class="row" id="promptForm">
+      <input type="text" id="promptInput" maxlength="60" data-i18n-placeholder="promptPh" placeholder="e.g. ride a boat">
+      <button class="btn primary" id="goBtn" data-i18n="goBtn">Go!</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="small"><button class="linkish" id="rename" data-i18n="rename">Change name or color</button></div>
+  </section>
+</main>
+
+<script src="../shared/i18n.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

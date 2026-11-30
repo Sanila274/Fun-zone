@@ -5,7 +5,7 @@ Small, silly web toys. Plain HTML and JavaScript, no build step. Every page has 
 | Toy | What it does |
 | --- | --- |
 | 🦋 [Butterfly Effect Chain Reactor](butterfly/) | Pick a tiny action (drop a coin, open a window, notice a shadow, or type your own) and watch a branching tree of increasingly improbable chain reactions grow over 5 steps. Click any card to read that timeline. |
-| 🐇 [Tiny Ecosystem](ecosystem/) | Grass regrows, rabbits graze and breed, foxes hunt. Live population and grass charts, speed controls, and a gentle mode that keeps the show going. |
+| 🟠 [Circle Buddy](buddy/) | Name a cute little circle character, then type what it should do ("ride a boat", "go to the shop", "fly a kite", "build a snowman"…) and watch it act the scene out. Works with English or Chinese prompts. |
 
 ## Run it locally
 
@@ -26,5 +26,5 @@ In the repo on GitHub: **Settings → Pages → Build and deployment → Deploy 
 index.html          landing page
 shared/             language switch + shared styles
 butterfly/          Butterfly Effect Chain Reactor (events.js holds all the chain reactions)
-ecosystem/          Tiny Ecosystem (sim.js is the simulation, index.html draws it)
+buddy/              Circle Buddy (scenes.js holds every scene and its keywords, app.js runs the stage)
 ```
