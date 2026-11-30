@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="pageTitle">Tiny Ecosystem</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  :root {
+    --rabbit: #3b7dd8;
+    --fox: #e8743b;
+    --grass: #008a17;
+    --dirt: #d9c7a3;
+    --meadow: #7fbf5a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --rabbit: #338ced; --fox: #e76624; --grass: #0aac23; --dirt: #4a3f33; --meadow: #3f7d34; }
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 48px; }
+  h1 { font-size: clamp(26px, 5vw, 40px); margin: 8px 0 4px; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 640px; }
+
+  .world-wrap {
+    position: relative; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--dirt);
+  }
+  #world { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; align-items: center; }
+  .controls .sep { flex: 1; }
+  .speed { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+  .speed button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 8px 12px; cursor: pointer; }
+  .speed button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  label.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+  .stat .k { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .stat .k i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .stat .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; position: relative; }
+  .chart-card h2 { font-size: 15px; margin: 0 0 4px; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart-card canvas { display: block; width: 100%; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--text); color: var(--bg);
+    font-size: 12px; padding: 6px 8px; border-radius: 8px; white-space: nowrap; display: none; z-index: 2;
+  }
+  .note { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="../" data-i18n="back">← Fun Zone</a>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button data-lang="en">English</button><button data-lang="zh">中文</button>
+  </div>
+</header>
+
+<main>
+  <h1>🌱 <span data-i18n="title">Tiny Ecosystem</span></h1>
+  <p class="lede" data-i18n="lede">Grass grows, rabbits nibble, foxes chase. Sit back and watch the populations rise and fall.</p>
+
+  <div class="world-wrap"><canvas id="world" width="800" height="500"></canvas></div>
+
+  <div class="controls">
+    <button class="btn primary" id="play" data-i18n="pause">Pause</button>
+    <div class="speed" id="speed" role="group">
+      <button data-s="1" aria-pressed="true">1×</button><button data-s="2">2×</button><button data-s="4">4×</button>
+    </div>
+    <button class="btn" id="addR" data-i18n="addRabbits">+10 rabbits</button>
+    <button class="btn" id="addF" data-i18n="addFoxes">+2 foxes</button>
+    <button class="btn" id="reset" data-i18n="reset">Start over</button>
+    <span class="sep"></span>
+    <label class="toggle"><input type="checkbox" id="gentle" checked> <span data-i18n="gentle">Gentle mode (newcomers wander in)</span></label>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k"><i style="background:var(--rabbit)"></i><span data-i18n="rabbits">Rabbits</span></div><div class="v" id="sR">0</div></div>
+    <div class="stat"><div class="k"><i style="background:var(--fox)"></i><span data-i18n="foxes">Foxes</span></div><div class="v" id="sF">0</div></div>
+    <div class="stat"><div class="k"><i style="background:var(--grass)"></i><span data-i18n="grass">Grass cover</span></div><div class="v" id="sG">0%</div></div>
+    <div class="stat"><div class="k">⏱ <span data-i18n="days">Days</span></div><div class="v" id="sD">0</div></div>
+  </div>
+
+  <div class="chart-card" id="popCard">
+    <h2 data-i18n="popTitle">Population</h2>
+    <div class="legend">
+      <span><i style="background:var(--rabbit)"></i><span data-i18n="rabbits">Rabbits</span></span>
+      <span><i style="background:var(--fox)"></i><span data-i18n="foxes">Foxes</span></span>
+    </div>
+    <canvas id="popChart" height="200"></canvas>
+    <div class="tip" id="popTip"></div>
+  </div>
+  <div class="chart-card" id="grassCard">
+    <h2 data-i18n="grassTitle">Grass cover (%)</h2>
+    <canvas id="grassChart" height="110"></canvas>
+    <div class="tip" id="grassTip"></div>
+  </div>
+  <p class="note" data-i18n="note">One day is about one second at 1× speed. The charts keep the most recent 400 days.</p>
+</main>
+
+<script src="../shared/i18n.js"></script>
+<script src="sim.js"></script>
+<script>
+const DICT = {
+  en: {
+    pageTitle: "Tiny Ecosystem", back: "← Fun Zone", title: "Tiny Ecosystem",
+    lede: "Grass grows, rabbits nibble, foxes chase. Sit back and watch the populations rise and fall.",
+    pause: "Pause", play: "Play", addRabbits: "+10 rabbits", addFoxes: "+2 foxes", reset: "Start over",
+    gentle: "Gentle mode (newcomers wander in)", rabbits: "Rabbits", foxes: "Foxes", grass: "Grass cover",
+    days: "Days", popTitle: "Population", grassTitle: "Grass cover (%)", day: "Day",
+    note: "One day is about one second at 1× speed. The charts keep the most recent 400 days.",
+  },
+  zh: {
+    pageTitle: "迷你生态圈", back: "← 趣味乐园", title: "迷你生态圈",
+    lede: "青草生长，兔子啃食，狐狸追逐。放松一下，看看种群数量的起起落落。",
+    pause: "暂停", play: "播放", addRabbits: "+10 只兔子", addFoxes: "+2 只狐狸", reset: "重新开始",
+    gentle: "温和模式（会有新动物迁入）", rabbits: "兔子", foxes: "狐狸", grass: "草地覆盖率",
+    days: "天数", popTitle: "种群数量", grassTitle: "草地覆盖率（%）", day: "第几天",
+    note: "1× 速度下，一天大约是一秒。图表保留最近 400 天的数据。",
+  },
+};
+
+const { World, W, H, CELL, COLS, ROWS } = EcoSim;
+const TICKS_PER_DAY = 30;
+const HISTORY = 400;
+
+let world = new World({ rabbits: 40, foxes: 5 });
+let running = true, speed = 1, history = [];
+
+// ---------- sprites ----------
+function sprite(ch, size) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size * 2;
+  const g = c.getContext("2d");
+  g.font = `${size * 1.5}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(ch, size, size * 1.1);
+  return c;
+}
+const RABBIT = sprite("🐇", 16), FOX = sprite("🦊", 20), SPARK = sprite("✨", 14);
+
+// ---------- colors from CSS tokens ----------
+let C = {};
+function readColors() {
+  const s = getComputedStyle(document.documentElement);
+  const v = (n) => s.getPropertyValue(n).trim();
+  C = { rabbit: v("--rabbit"), fox: v("--fox"), grass: v("--grass"), dirt: v("--dirt"), meadow: v("--meadow"),
+        text: v("--text"), muted: v("--muted"), line: v("--line"), surface: v("--surface") };
+  C.dirtRGB = hexRGB(C.dirt); C.meadowRGB = hexRGB(C.meadow);
+}
+function hexRGB(h) { h = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+readColors();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); drawCharts(); });
+
+// ---------- world drawing ----------
+const wc = document.getElementById("world"), wg = wc.getContext("2d");
+function drawWorld() {
+  const [dr, dg, db] = C.dirtRGB, [mr, mg, mb] = C.meadowRGB;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const t = world.grass[y * COLS + x];
+    wg.fillStyle = `rgb(${dr + (mr - dr) * t | 0},${dg + (mg - dg) * t | 0},${db + (mb - db) * t | 0})`;
+    wg.fillRect(x * CELL, y * CELL, CELL + 1, CELL + 1);
+  }
+  for (const e of world.events) {
+    const age = world.tick - e.t;
+    if (age > 40) continue;
+    wg.globalAlpha = 1 - age / 40;
+    wg.drawImage(SPARK, e.x - 14, e.y - 14 - age * 0.4);
+  }
+  wg.globalAlpha = 1;
+  drawAnimals(world.rabbits, RABBIT, 0.75);
+  drawAnimals(world.foxes, FOX, 0.85);
+}
+function drawAnimals(list, img, base) {
+  for (const a of list) {
+    const young = a.born && world.tick - a.born < 240 ? 0.65 : 1;
+    // animals get a little bigger on small screens so they stay visible
+    const zoom = Math.min(1.8, Math.max(1, Math.sqrt(700 / (wc.clientWidth || 800))));
+    const s = img.width * base * young * zoom;
+    const facingRight = Math.cos(a.dir) > 0;
+    // a tiny hop so things look alive
+    const hop = Math.abs(Math.sin((world.tick + a.x) * 0.25)) * 1.5;
+    wg.save();
+    wg.translate(a.x, a.y - hop);
+    // most emoji rabbits and foxes face left, so flip when heading right
+    if (facingRight) wg.scale(-1, 1);
+    wg.drawImage(img, -s / 2, -s / 2, s, s);
+    wg.restore();
+  }
+}
+
+// ---------- charts ----------
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.getAttribute("height") * 1;
+  if (cv._w !== w || cv._dpr !== dpr) {
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+    cv._w = w; cv._dpr = dpr;
+  }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+const PADL = 36, PADR = 44, PADT = 8, PADB = 20;
+function niceMax(v) { const m = Math.max(10, v); const p = Math.pow(10, Math.floor(Math.log10(m))); return Math.ceil(m / p) * p; }
+
+function drawChart(cv, series, max, hoverIdx) {
+  const { g, w, h } = setupCanvas(cv);
+  const pw = w - PADL - PADR, ph = h - PADT - PADB;
+  const n = Math.max(history.length, 2);
+  const xAt = (i) => PADL + (i / (HISTORY - 1)) * pw;
+  const yAt = (v) => PADT + ph - (v / max) * ph;
+
+  g.font = "11px system-ui, sans-serif";
+  g.strokeStyle = C.line; g.lineWidth = 1; g.fillStyle = C.muted;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const v = (max / 4) * i, y = Math.round(yAt(v)) + 0.5;
+    g.beginPath(); g.moveTo(PADL, y); g.lineTo(PADL + pw, y); g.stroke();
+    g.fillText(Math.round(v), PADL - 6, y);
+  }
+  if (history.length) {
+    g.textAlign = "left"; g.textBaseline = "top";
+    g.fillText(`${I18N.t("day")} ${history[0].day}`, PADL, PADT + ph + 5);
+    const endX = xAt(history.length - 1);
+    if (endX - PADL > 60) {
+      g.textAlign = "right";
+      g.fillText(`${history[history.length - 1].day}`, endX, PADT + ph + 5);
+    }
+  }
+
+  for (const s of series) {
+    g.strokeStyle = s.color; g.lineWidth = 2; g.lineJoin = "round";
+    g.beginPath();
+    history.forEach((p, i) => (i ? g.lineTo(xAt(i), yAt(s.get(p))) : g.moveTo(xAt(i), yAt(s.get(p)))));
+    g.stroke();
+    // direct label at the end of the line
+    if (history.length) {
+      const last = history[history.length - 1], x = xAt(history.length - 1), y = yAt(s.get(last));
+      g.fillStyle = s.color; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = C.surface; g.lineWidth = 2; g.stroke();
+      g.fillStyle = C.text; g.textAlign = "left"; g.textBaseline = "middle";
+      g.fillText(s.fmt(s.get(last)), x + 8, s.labelY ? s.labelY(y) : y);
+    }
+  }
+
+  if (hoverIdx != null && history[hoverIdx]) {
+    const x = Math.round(xAt(hoverIdx)) + 0.5;
+    g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(x, PADT); g.lineTo(x, PADT + ph); g.stroke(); g.setLineDash([]);
+    for (const s of series) {
+      g.fillStyle = s.color; g.beginPath(); g.arc(x, yAt(s.get(history[hoverIdx])), 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = C.surface; g.lineWidth = 2; g.stroke();
+    }
+  }
+  return { xAt, pw };
+}
+
+const popCv = document.getElementById("popChart"), grassCv = document.getElementById("grassChart");
+let popMax = 50, hover = { pop: null, grass: null };
+const popSeries = () => {
+  const last = history[history.length - 1];
+  // keep the two end labels from overlapping
+  const yR = last ? last.r : 0, yF = last ? last.f : 0;
+  return [
+    { color: C.rabbit, get: (p) => p.r, fmt: (v) => v },
+    { color: C.fox, get: (p) => p.f, fmt: (v) => v,
+      labelY: (y) => (Math.abs(yR - yF) / popMax * 172 < 14 ? y + (yF <= yR ? 12 : -12) : y) },
+  ];
+};
+const grassSeries = () => [{ color: C.grass, get: (p) => p.g, fmt: (v) => v + "%" }];
+
+function drawCharts() {
+  const peak = history.reduce((m, p) => Math.max(m, p.r, p.f), 0);
+  popMax = niceMax(peak * 1.1);
+  drawChart(popCv, popSeries(), popMax, hover.pop);
+  drawChart(grassCv, grassSeries(), 100, hover.grass);
+}
+
+function hookTooltip(cv, tipEl, key, rows) {
+  const card = cv.parentElement;
+  const move = (clientX) => {
+    const rect = cv.getBoundingClientRect();
+    const pw = rect.width - PADL - PADR;
+    const i = Math.round(((clientX - rect.left - PADL) / pw) * (HISTORY - 1));
+    if (i < 0 || i >= history.length) { leave(); return; }
+    hover[key] = i;
+    const p = history[i];
+    tipEl.innerHTML = `<strong>${I18N.t("day")} ${p.day}</strong><br>` + rows(p).join("<br>");
+    tipEl.style.display = "block";
+    const cardRect = card.getBoundingClientRect();
+    let left = clientX - cardRect.left + 12;
+    if (left + tipEl.offsetWidth > cardRect.width - 8) left = clientX - cardRect.left - tipEl.offsetWidth - 12;
+    tipEl.style.left = left + "px";
+    tipEl.style.top = cv.offsetTop + 8 + "px";
+    drawCharts();
+  };
+  const leave = () => { hover[key] = null; tipEl.style.display = "none"; drawCharts(); };
+  cv.addEventListener("pointermove", (e) => move(e.clientX));
+  cv.addEventListener("pointerdown", (e) => move(e.clientX));
+  cv.addEventListener("pointerleave", leave);
+}
+hookTooltip(popCv, document.getElementById("popTip"), "pop",
+  (p) => [`${I18N.t("rabbits")}: ${p.r}`, `${I18N.t("foxes")}: ${p.f}`]);
+hookTooltip(grassCv, document.getElementById("grassTip"), "grass",
+  (p) => [`${I18N.t("grass")}: ${p.g}%`]);
+
+// ---------- loop ----------
+function record() {
+  history.push({ day: Math.floor(world.tick / TICKS_PER_DAY), r: world.rabbits.length, f: world.foxes.length,
+                 g: Math.round(world.grassTotal() * 100) });
+  if (history.length > HISTORY) history.shift();
+}
+function updateStats() {
+  document.getElementById("sR").textContent = world.rabbits.length;
+  document.getElementById("sF").textContent = world.foxes.length;
+  document.getElementById("sG").textContent = Math.round(world.grassTotal() * 100) + "%";
+  document.getElementById("sD").textContent = Math.floor(world.tick / TICKS_PER_DAY);
+}
+
+let acc = 0, lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - lastT); lastT = now;
+  if (running) {
+    acc += dt * (TICKS_PER_DAY / 1000) * speed;
+    while (acc >= 1) {
+      world.step(); acc--;
+      if (world.tick % TICKS_PER_DAY === 0) { record(); drawCharts(); }
+    }
+  }
+  drawWorld();
+  if (world.tick % 5 === 0) updateStats();
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+const playBtn = document.getElementById("play");
+playBtn.onclick = () => {
+  running = !running;
+  playBtn.dataset.i18n = running ? "pause" : "play";
+  playBtn.textContent = I18N.t(playBtn.dataset.i18n);
+};
+document.querySelectorAll("#speed button").forEach((b) => (b.onclick = () => {
+  speed = +b.dataset.s;
+  document.querySelectorAll("#speed button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+document.getElementById("addR").onclick = () => world.add("rabbit", 10);
+document.getElementById("addF").onclick = () => world.add("fox", 2);
+document.getElementById("reset").onclick = () => {
+  world = new World({ rabbits: 40, foxes: 5, gentle: document.getElementById("gentle").checked });
+  history = []; record(); drawCharts(); updateStats();
+};
+document.getElementById("gentle").onchange = (e) => (world.gentle = e.target.checked);
+window.addEventListener("resize", drawCharts);
+
+I18N.init(DICT);
+I18N.onChange(drawCharts);
+record(); drawCharts(); updateStats();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
