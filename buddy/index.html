@@ -78,6 +78,14 @@
   .arms-up .arm-r { transform: rotate(-110deg); }
   .arms-up .arm-l { transform: rotate(110deg); }
   .hold .arm-r { transform: rotate(-35deg); }
+  .hug .arm-r { transform: rotate(-70deg); }
+  .hug .arm-l { transform: rotate(-20deg) scaleX(-1); }
+  .hug #body-g { animation: squish .6s ease-in-out infinite alternate; }
+  @keyframes squish { to { transform: scale(1.06, .94); } }
+  .lean #body-g { transform: rotate(14deg); transition: transform .3s; }
+  .blowkiss .arm-r { transform: rotate(-150deg); transition: transform .2s; }
+  .fjump { animation: jump .6s cubic-bezier(.3,.7,.4,1) infinite; transform-box: fill-box; transform-origin: center bottom; }
+  .fsquish { animation: squish .6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center bottom; }
 
   .dancing #body-g { animation: dance .5s ease-in-out infinite alternate; }
   .dancing .arm-r { animation: wave .25s ease-in-out infinite alternate; }
