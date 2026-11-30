@@ -111,7 +111,7 @@
 
   // ---------- matching prompts ----------
   // Short or very general words count for less, so "ride a boat" picks the boat, not the bike.
-  const WEAK = new Set(["ride", "play", "fly", "water", "grow", "star", "cold", "eat", "sea", "night", "rest", "hi", "hey", "玩", "骑", "买", "吃", "跳", "冷", "读", "唱", "种"]);
+  const WEAK = new Set(["ride", "play", "fly", "water", "grow", "star", "cold", "eat", "sea", "night", "rest", "hi", "hey", "玩", "骑", "买", "吃", "跳", "冷", "读", "唱", "种", "send", "post", "float", "信", "寄", "飘", "鱼", "钓", "抱", "亲", "吻"]);
   function match(text) {
     const t = text.toLowerCase();
     let best = null, bestScore = 0;
@@ -166,6 +166,7 @@
     const chips = $("chips");
     chips.innerHTML = "";
     for (const s of SCENES) {
+      if (s.secret) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "chip";

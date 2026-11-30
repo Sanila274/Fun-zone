@@ -5,7 +5,7 @@ Small, silly web toys. Plain HTML and JavaScript, no build step. Every page has 
 | Toy | What it does |
 | --- | --- |
 | 🦋 [Butterfly Effect Chain Reactor](butterfly/) | Pick a tiny action (drop a coin, open a window, notice a shadow, or type your own) and watch a branching tree of increasingly improbable chain reactions grow over 5 steps. Click any card to read that timeline. |
-| 🟠 [Circle Buddy](buddy/) | Name a cute little circle character, then type what it should do ("ride a boat", "go to the shop", "fly a kite", "build a snowman"…) and watch it act the scene out. Works with English or Chinese prompts. |
+| 🟠 [Circle Buddy](buddy/) | Name a cute little circle character, then type what it should do ("ride a boat", "go to the shop", "fly a kite", "build a snowman"…) and watch it act the scene out. Works with English or Chinese prompts, and there are a few secret actions with no button that you can only find by typing. |
 
 ## Run it locally
 

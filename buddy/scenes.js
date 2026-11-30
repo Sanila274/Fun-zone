@@ -46,6 +46,20 @@
     `<path class="floatup" style="animation-delay:${delay}s" transform="translate(${x},${y})" d="M0 6 C-10 -2 -8 -12 0 -6 C8 -12 10 -2 0 6Z" fill="#ff5d8f"/>`;
   const note = (x, y, delay = 0, c = "#7a5cff") =>
     `<g class="floatup" style="animation-delay:${delay}s"><text x="${x}" y="${y}" font-size="26" fill="${c}" font-family="serif">♪</text></g>`;
+  // A second little buddy for hugs and kisses.
+  const friend = (id, x, color) =>
+    `<g id="${id}"><g transform="translate(${x},236) scale(-1,1)"><g id="${id}-in">
+      <path d="M-14 30 L-16 56 M14 30 L16 56" stroke="${OUT}" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="-19" cy="58" rx="9" ry="5" fill="${OUT}"/><ellipse cx="19" cy="58" rx="9" ry="5" fill="${OUT}"/>
+      <path d="M-36 4 L-54 18 M36 4 L54 18" stroke="${OUT}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="-56" cy="20" r="6" fill="${OUT}"/><circle cx="56" cy="20" r="6" fill="${OUT}"/>
+      <circle r="40" fill="${color}" stroke="${OUT}" stroke-width="3.5"/>
+      <ellipse cx="-12" cy="-16" rx="10" ry="6" fill="#fff" opacity=".35" transform="rotate(-30 -12 -16)"/>
+      <g id="${id}-blush" opacity=".55"><ellipse cx="-24" cy="10" rx="8" ry="5" fill="#ff5d8f"/><ellipse cx="24" cy="10" rx="8" ry="5" fill="#ff5d8f"/></g>
+      <g class="eye"><ellipse cx="-13" cy="-4" rx="6" ry="8" fill="#2a2020"/><circle cx="-11" cy="-7" r="2.4" fill="#fff"/></g>
+      <g class="eye"><ellipse cx="13" cy="-4" rx="6" ry="8" fill="#2a2020"/><circle cx="15" cy="-7" r="2.4" fill="#fff"/></g>
+      <path d="M-6 10 Q0 16 6 10" stroke="#2a2020" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g></g></g>`;
   const sparkle = (x, y, delay = 0) =>
     `<path class="floatup" style="animation-delay:${delay}s" transform="translate(${x},${y})" d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2Z" fill="#ffd84d"/>`;
 
@@ -457,6 +471,221 @@
         api.pose("jumping", "happy");
         await api.wait(1400);
         api.pose("happy");
+      },
+    },
+    {
+      id: "hug",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["hug", "cuddle", "embrace", "拥抱", "抱抱", "抱"],
+      chip: ["hug a friend", "抱抱朋友"],
+      caption: ["{name} gives a big hug! 🤗", "{name}给了朋友一个大大的拥抱！🤗"],
+      async play(api) {
+        api.bg(park());
+        api.back(friend("pal", 470, "#ff8fb1"));
+        api.place(90, 236);
+        api.pose("happy");
+        await api.walkTo(388);
+        api.pose("hug", "happy");
+        api.el("pal-in").classList.add("fsquish");
+        api.front(heart(400, 170) + heart(440, 160, .5) + heart(420, 140, 1));
+        api.bubble(api.L(["Big hug!", "抱抱！"]), 430);
+        await api.wait(3200);
+        api.pose("happy");
+      },
+    },
+    {
+      id: "kiss",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["kiss", "smooch", "mwah", "亲亲", "亲", "吻"],
+      chip: ["give a kiss", "亲一下"],
+      caption: ["{name} gives a sweet kiss! 😘", "{name}亲了朋友一下！😘"],
+      async play(api) {
+        api.bg(park());
+        api.back(friend("pal", 440, "#7fd1ff"));
+        api.place(120, 236);
+        await api.walkTo(362);
+        api.pose("lean", "happy");
+        await api.wait(350);
+        api.front(`<g class="pop" style="transform-origin:402px 200px"><path transform="translate(402,200) scale(1.6)" d="M0 6 C-10 -2 -8 -12 0 -6 C8 -12 10 -2 0 6Z" fill="#ff5d8f"/></g>`);
+        api.bubble(api.L(["Mwah!", "啵！"]));
+        await api.wait(900);
+        api.pose("happy");
+        api.el("pal-blush").setAttribute("opacity", ".95");
+        api.el("pal-in").classList.add("fjump");
+        api.front(heart(440, 160) + heart(470, 150, .4), true);
+        await api.wait(2200);
+      },
+    },
+    {
+      id: "flykiss",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["flying kiss", "blow a kiss", "blow kiss", "air kiss", "飞吻", "飞个吻"],
+      chip: ["blow a flying kiss", "飞吻"],
+      caption: ["{name} blows a flying kiss! 😘💨", "{name}送出一个飞吻！😘💨"],
+      async play(api) {
+        api.bg(park());
+        api.back(friend("pal", 500, "#c9a7ff"));
+        api.place(150, 236);
+        api.pose("happy");
+        await api.wait(500);
+        for (let i = 0; i < 3; i++) {
+          api.pose("blowkiss", "chomp");
+          await api.wait(350);
+          api.pose("happy");
+          const id = "fk" + i;
+          api.front(`<g id="${id}" style="transition: transform 1.3s ease-in-out, opacity 1.3s"><path transform="translate(195,212) scale(1.3)" d="M0 6 C-10 -2 -8 -12 0 -6 C8 -12 10 -2 0 6Z" fill="#ff5d8f"/></g>`, true);
+          await api.wait(40);
+          api.el(id).style.transform = `translate(${270 + i * 6}px, ${-30 - i * 18}px)`;
+          await api.wait(600);
+        }
+        await api.wait(700);
+        api.el("pal-blush").setAttribute("opacity", ".95");
+        api.el("pal-in").classList.add("fjump");
+        api.bubble(api.L(["Mwah mwah!", "么么哒！"]));
+        await api.wait(2000);
+      },
+    },
+    {
+      id: "mail",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["mail", "letter", "post", "postcard", "send", "envelope", "寄信", "信", "邮件", "寄", "明信片"],
+      chip: ["send a letter", "寄一封信"],
+      caption: ["{name} sends a letter! 💌", "{name}寄出了一封信！💌"],
+      async play(api) {
+        const env = (x, y, s = 1) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-14" y="-10" width="28" height="20" rx="2" fill="#fff" stroke="${OUT}" stroke-width="2.5"/>
+          <path d="M-14 -10 L0 2 L14 -10" stroke="${OUT}" stroke-width="2" fill="none"/><path d="M0 6 C-4 2 -3 -1 0 1 C3 -1 4 2 0 6Z" fill="#ff5d8f"/></g>`;
+        api.bg(park() + `<g transform="translate(480,0)"><rect x="-5" y="230" width="10" height="72" fill="#7a4b2a"/>
+          <path d="M-34 200 h68 v40 h-68z" fill="#3f7fe0" stroke="${OUT}" stroke-width="3"/><path d="M-34 200 a34 22 0 0 1 68 0" fill="#3f7fe0" stroke="${OUT}" stroke-width="3"/>
+          <rect x="-16" y="206" width="32" height="5" rx="2" fill="${OUT}"/>
+          <g id="mflag" style="transition: transform .4s; transform-box: fill-box; transform-origin: left bottom; transform: rotate(90deg)"><rect x="34" y="196" width="4" height="30" fill="#7a4b2a"/><rect x="38" y="196" width="16" height="11" fill="#ff5d5d"/></g></g>`);
+        api.place(90, 236);
+        api.carry(env(58, 14));
+        api.pose("hold", "happy");
+        await api.walkTo(400);
+        api.pose("arms-up");
+        await api.wait(300);
+        api.carry("");
+        api.front(`<g id="flyenv" style="transition: transform 2s ease-in, opacity 2s"><g transform="translate(480,206)">
+          <g class="sway" style="animation-duration:.25s"><path d="M-8 -6 q-14 -14 -18 2 q8 2 18 -2z M8 -6 q14 -14 18 2 q-8 2 -18 -2z" fill="#fff" stroke="${OUT}" stroke-width="2"/></g>
+          ${env(0, 0)}</g></g>`);
+        api.el("mflag").style.transform = "rotate(0deg)";
+        await api.wait(300);
+        api.el("flyenv").style.transform = "translate(160px,-240px)";
+        api.pose("waving", "happy");
+        api.bubble(api.L(["Bye bye, letter!", "信，一路顺风！"]));
+        await api.wait(2400);
+        api.pose("happy");
+      },
+    },
+    {
+      id: "plane",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["plane", "airplane", "aeroplane", "jet", "pilot", "flight", "飞机", "坐飞机", "开飞机"],
+      chip: ["fly a plane", "开飞机"],
+      caption: ["{name} is flying a plane! ✈️", "{name}在开飞机！✈️"],
+      async play(api) {
+        api.bg(sky("#7cc8ff", "#d9f1ff") + sun(520, 60) +
+          `<g class="slide" style="animation-duration:2.5s">${cloud(120, 90)}${cloud(330, 200, .8)}${cloud(560, 120, 1.1)}${cloud(700, 260, .9)}</g>` +
+          `<rect y="330" width="600" height="30" fill="#8fd16a"/>`);
+        api.nameTag(false);
+        api.carryBack(`<path d="M-20 30 L-60 -10 L-40 -10 L10 30Z" fill="#ff5d5d" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>`);
+        api.carry(`<path d="M-96 34 Q-96 14 -70 14 H62 Q100 18 100 40 Q100 60 62 62 H-70 Q-96 62 -96 34Z" fill="#fff" stroke="${OUT}" stroke-width="3.5"/>
+          <path d="M-92 18 L-110 -16 L-82 -16 L-64 16Z" fill="#ff5d5d" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M-60 40 H70" stroke="#5dbbe8" stroke-width="6"/>
+          <path d="M-16 44 L30 82 L52 82 L22 44Z" fill="#ff5d5d" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="104" cy="40" r="5" fill="${OUT}"/>
+          <g transform="translate(106,40)"><g class="spin" style="animation-duration:.12s"><ellipse rx="4" ry="22" fill="#888"/></g></g>`);
+        api.bob(true);
+        api.place(-140, 170);
+        api.pose("happy");
+        await api.glideTo(300, 150, 2600);
+        api.pose("waving", "happy");
+        api.bubble(api.L(["Zoooom!", "呜——起飞！"]));
+        await api.wait(1800);
+        api.clearBubble();
+        api.pose("happy");
+        await api.glideTo(760, 90, 2400);
+      },
+    },
+    {
+      id: "fish",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["fish", "fishing", "angling", "钓鱼", "鱼", "钓"],
+      chip: ["go fishing", "去钓鱼"],
+      caption: ["{name} goes fishing! 🎣", "{name}去钓鱼啦！🎣"],
+      async play(api) {
+        api.bg(sky() + sun(80, 60) + cloud(440, 80) +
+          `<rect y="300" width="600" height="60" fill="#8fd16a"/><path d="M250 360 Q250 296 330 290 H600 V360Z" fill="#3f9be0"/>
+           <g class="slide" style="animation-duration:3s">${waves(306, "#7cc4f5", 760).replace("M0", "M300")}${waves(334, "#7cc4f5", 760).replace("M0", "M300")}</g>
+           ${[90, 160].map(tuft).join("")}<path d="M262 300 q6 -26 0 -40 M272 300 q-4 -30 6 -46" stroke="#5fa53f" stroke-width="4" fill="none"/>`);
+        api.place(180, 236);
+        const rod = (tipX, tipY) => `<path d="M54 22 L${tipX} ${tipY}" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><circle cx="58" cy="18" r="5" fill="#888" stroke="${OUT}" stroke-width="2"/>`;
+        api.carry(rod(150, -70) + `<path d="M150 -70 Q170 0 190 72" stroke="${OUT}" stroke-width="1.2" fill="none"/>
+          <g transform="translate(190,72)"><g id="bobberEl"><circle r="6" fill="#ff5d5d" stroke="${OUT}" stroke-width="2"/><path d="M-6 0 h12" stroke="#fff" stroke-width="3"/></g></g>`);
+        api.pose("hold");
+        api.bubble(api.L(["Come on, fishy…", "小鱼快上钩……"]));
+        await api.wait(1800);
+        api.clearBubble();
+        api.el("bobberEl").classList.add("bob");
+        api.el("bobberEl").style.animationDuration = ".25s";
+        await api.wait(900);
+        api.carry(rod(110, -100) + `<path d="M110 -100 V-60" stroke="${OUT}" stroke-width="1.2"/>
+          <g transform="translate(110,-40)"><g class="sway" style="animation-duration:.2s;transform-origin:center top">
+          <path d="M0 -20 Q16 -6 0 18 Q-16 -6 0 -20Z" fill="#ffb347" stroke="${OUT}" stroke-width="2.5"/>
+          <path d="M0 16 l-9 12 h18z" fill="#ffb347" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="-4" cy="-8" r="2.2" fill="${OUT}"/><path d="M-2 -1 q3 2 5 0" stroke="${OUT}" stroke-width="1.5" fill="none"/></g></g>`);
+        api.pose("hold", "happy");
+        api.front(sparkle(290, 170) + sparkle(250, 150, .4));
+        api.bubble(api.L(["I caught a fish!", "钓到鱼啦！"]), 150);
+        await api.wait(2400);
+      },
+    },
+    {
+      id: "balloon",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["balloon", "balloons", "float", "气球", "飘"],
+      chip: ["hold balloons", "拿气球"],
+      caption: ["{name} floats away with balloons! 🎈", "{name}被气球带上了天！🎈"],
+      async play(api) {
+        api.bg(park());
+        const b = (x, y, c) => `<path d="M56 20 L${x} ${y + 26}" stroke="${OUT}" stroke-width="1.2"/><g class="sway" style="animation-duration:${1 + x / 200}s;transform-origin:center bottom">
+          <ellipse cx="${x}" cy="${y}" rx="18" ry="22" fill="${c}" stroke="${OUT}" stroke-width="2.5"/><path d="M${x - 3} ${y + 22} h6 l-3 5z" fill="${c}"/>
+          <ellipse cx="${x - 6}" cy="${y - 8}" rx="4" ry="6" fill="#fff" opacity=".5"/></g>`;
+        api.carry(b(40, -110, "#ff5d8f") + b(78, -122, "#ffd84d") + b(110, -100, "#5dbbe8"));
+        api.place(200, 236);
+        api.pose("hold", "happy");
+        await api.wait(900);
+        api.bubble(api.L(["Up, up, up!", "飞呀，飞高高！"]));
+        await api.glideTo(330, 150, 2400);
+        api.clearBubble();
+        await api.glideTo(360, 160, 900);
+        await api.glideTo(300, 236, 2000);
+        api.bubble(api.L(["That was fun!", "真好玩！"]));
+        await api.wait(1200);
+      },
+    },
+    {
+      id: "bubbles",
+      secret: true, // no tap button: people discover it by typing
+      keys: ["bubble", "bubbles", "泡泡", "吹泡泡"],
+      chip: ["blow bubbles", "吹泡泡"],
+      caption: ["{name} is blowing bubbles! 🫧", "{name}在吹泡泡！🫧"],
+      async play(api) {
+        api.bg(park());
+        api.place(220, 236);
+        api.carry(`<path d="M54 22 L64 -4" stroke="#ff8fb1" stroke-width="3"/><circle cx="66" cy="-12" r="8" fill="none" stroke="#ff8fb1" stroke-width="3"/>`);
+        api.pose("hold", "sing");
+        api.front(Array.from({ length: 12 }, (_, i) => {
+          const r = 8 + (i % 4) * 4;
+          return `<g class="floatup" style="animation-duration:${2.4 + (i % 3) * .5}s;animation-delay:${i * .3}s">
+            <circle cx="${300 + (i * 37) % 180}" cy="${200 - (i * 13) % 60}" r="${r}" fill="#bfe6ff" fill-opacity=".35" stroke="#8fc9ff" stroke-width="2"/>
+            <circle cx="${296 + (i * 37) % 180}" cy="${196 - (i * 13) % 60}" r="${r / 4}" fill="#fff" opacity=".8"/></g>`;
+        }).join(""));
+        await api.wait(4200);
+        api.pose("happy");
+        api.carry("");
+        api.bubble(api.L(["So many bubbles!", "好多泡泡！"]));
+        await api.wait(1200);
       },
     },
   ];
