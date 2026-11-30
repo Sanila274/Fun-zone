@@ -251,6 +251,7 @@
     if (k === "mushroom") { drawMushroom(ctx, L, t); ctx.restore(); return; }
     if (k === "ghost") { drawGhost(ctx, t); ctx.restore(); return; }
     if (k === "slime") { drawSlime(ctx, L, t); ctx.restore(); return; }
+    if (k === "wisp") { drawWisp(ctx, L, t); ctx.restore(); return; }
     const float = k === "fairy" ? Math.sin(t * 3) * 3 - 6 : 0;
     ctx.translate(0, float);
     const bob = step ? Math.abs(Math.sin(step * Math.PI)) * 1.5 : 0;
@@ -407,6 +408,24 @@
     ellipse(ctx, -4, -20, 2, 3, "#3b3b4f"); ellipse(ctx, 4, -20, 2, 3, "#3b3b4f"); ellipse(ctx, 0, -13, 2.5, 3, "#3b3b4f");
     ellipse(ctx, -8, -15, 2.2, 1.3, "rgba(255,150,180,.6)"); ellipse(ctx, 8, -15, 2.2, 1.3, "rgba(255,150,180,.6)");
   }
+  // a little floating ball of magic light
+  function drawWisp(ctx, L, t) {
+    const c = L.fur || "#b8ff9a", y = -20 + Math.sin(t * 2.4) * 3;
+    const g = ctx.createRadialGradient(0, y, 2, 0, y, 22);
+    g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(0.35, hexA(c, 0.45)); g.addColorStop(1, hexA(c, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, y, 22, 0, Math.PI * 2); ctx.fill();
+    // flame-like tip
+    const sw = Math.sin(t * 5) * 2;
+    ctx.beginPath(); ctx.moveTo(-8, y - 3); ctx.quadraticCurveTo(-3 + sw, y - 16, sw * 1.5, y - 20); ctx.quadraticCurveTo(3 + sw, y - 14, 8, y - 3); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    circle(ctx, 0, y, 9.5, c, OUT, 1.8);
+    ellipse(ctx, -3.5, y - 4, 2.6, 1.6, "rgba(255,255,255,.85)");
+    ellipse(ctx, -3.2, y + 0.5, 1.5, 2.1, "#2a2020"); ellipse(ctx, 3.2, y + 0.5, 1.5, 2.1, "#2a2020");
+    ellipse(ctx, -6, y + 3.5, 2, 1.2, "rgba(255,120,150,.55)"); ellipse(ctx, 6, y + 3.5, 2, 1.2, "rgba(255,120,150,.55)");
+    ellipse(ctx, 0, 0, 6, 2, "rgba(0,0,0,.12)");
+  }
+  function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
   function drawSlime(ctx, L, t) {
     const sq = Math.sin(t * 4) * 1.5;
     ctx.beginPath(); ctx.moveTo(-14 - sq, 0); ctx.quadraticCurveTo(-15, -22 + sq, 0, -22 + sq); ctx.quadraticCurveTo(15, -22 + sq, 14 + sq, 0); ctx.closePath();

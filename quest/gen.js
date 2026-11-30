@@ -373,7 +373,7 @@
 
     // a few chatty folks to make the place feel alive
     const chatters = 2 + Math.floor(n / 5);
-    for (let i = 0; i < chatters; i++) addNpc(nextNpc(), spot(zones - 1, r() < 0.4), { role: "chat", line: r.int(0, D.chatter.length - 1) });
+    for (let i = 0; i < chatters && poolI < areaNpcs.length; i++) addNpc(nextNpc(), spot(zones - 1, r() < 0.4), { role: "chat", line: r.int(0, 99) });
 
     return {
       n, area, maps, start, plaza, buildings, gates: gateList, npcs, items, quests, zones, wallX,
