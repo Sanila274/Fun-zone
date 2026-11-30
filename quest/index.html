@@ -42,6 +42,19 @@
   .area.village { background: linear-gradient(160deg, #d8f2c4, #a9dc8e); }
   .area.town { background: linear-gradient(160deg, #ffe6c2, #f3c48d); }
   .area.castle { background: linear-gradient(160deg, #e3dcff, #b9aef0); }
+  .area::before { content: ""; position: absolute; inset: -20% -40%; pointer-events: none; opacity: .55;
+    background: radial-gradient(closest-side, rgba(255,255,255,.65), transparent) 10% 70% / 40% 60% no-repeat,
+                radial-gradient(closest-side, rgba(255,255,255,.5), transparent) 60% 30% / 45% 55% no-repeat,
+                radial-gradient(closest-side, rgba(255,255,255,.45), transparent) 90% 80% / 35% 50% no-repeat;
+    animation: mist 18s ease-in-out infinite alternate; }
+  .area.town::before { opacity: .35; }
+  .area.castle { background: linear-gradient(160deg, #cfc6ff, #8f84d8 60%, #5d55a8); }
+  .area.castle::before { opacity: .4; }
+  .area.castle h2, .area.castle .sub { color: #fff; }
+  .area.castle::after { content: "✦  ·  ✧   ·    ✦  ·   ✧  ·  ✦     ·  ✧"; position: absolute; top: 8px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.7); letter-spacing: 6px; pointer-events: none; animation: twinkle 3s ease-in-out infinite alternate; }
+  @keyframes mist { to { transform: translateX(18%); } }
+  @keyframes twinkle { to { opacity: .3; } }
+  .area > * { position: relative; }
   .area h2 { margin: 0 0 2px; font-size: 20px; color: #2a2622; }
   .area .sub { margin: 0 0 12px; color: #4b4036; font-size: 14px; }
   .area.locked > .levels { filter: grayscale(.8); opacity: .55; pointer-events: none; }

@@ -194,7 +194,7 @@
       const sec = document.createElement("section");
       const locked = save.unlocked < lo;
       sec.className = "area " + a.id + (locked ? " locked" : "");
-      sec.innerHTML = `<h2>${a.id === "village" ? "🏡" : a.id === "town" ? "🏮" : "🏰"} ${esc(tr(a.name))}</h2><p class="sub">${esc(t("levels", { a: lo, b: hi }))}</p>`;
+      sec.innerHTML = `<h2>${a.id === "village" ? "🏡" : a.id === "town" ? "🏮" : "🏰"} ${esc(tr(a.name))}</h2><p class="sub"><i>${esc(tr(a.tag))}</i> · ${esc(t("levels", { a: lo, b: hi }))}</p>`;
       if (locked) { const m = document.createElement("div"); m.className = "lockmsg"; m.textContent = t("locked", { n: lo - 1 }); sec.appendChild(m); }
       const grid = document.createElement("div"); grid.className = "levels";
       for (let n = lo; n <= hi; n++) {
@@ -231,8 +231,8 @@
   function startLevel(n) {
     L = G.generate(n);
     const saved = save.progress[n];
-    st = saved && saved.v === 1 ? saved : {
-      v: 1, taken: [], gates: [], quests: {}, bag: [], tokens: 0, mainSeen: false,
+    st = saved && saved.v === 2 ? saved : {
+      v: 2, taken: [], gates: [], quests: {}, bag: [], tokens: 0, mainSeen: false,
       pos: { map: "out", x: L.start.x, y: L.start.y, dir: "right" },
     };
     save.progress[n] = st;
@@ -243,6 +243,9 @@
     L.npcs.forEach((np) => { np.px = np.x; np.py = np.y; np.dir = "down"; np.step = 0; np.moveT = 0; np.timer = 1 + Math.random() * 3; np.spec = npcSpec(np.key); });
     player = { map: st.pos.map, x: st.pos.x, y: st.pos.y, px: st.pos.x, py: st.pos.y, dir: st.pos.dir || "down", from: null, prog: 0, step: 0 };
     if (!L.maps[player.map]) Object.assign(player, { map: "out", x: L.start.x, y: L.start.y, px: L.start.x, py: L.start.y });
+    L.lamps = [];
+    for (let y = 0; y < L.maps.out.h; y++) for (let x = 0; x < L.maps.out.w; x++) if (L.maps.out.get(x, y) === T.LAMP) L.lamps.push([x, y]);
+    motes = [];
     layers = {}; miniBase = null; path = []; afterPath = null; particles = []; dialog = null;
     closePanel(); $("dialog").hidden = true;
     show("game");
@@ -558,7 +561,8 @@
         return;
       }
     }
-    open([tr(D.chatter[(np.line || 0) % D.chatter.length])]);
+    const lines = (D.chatterArea[L.area] || []).concat(D.chatterArea[L.area] || [], D.chatter);
+    open([tr(lines[(np.line || 0) % lines.length])]);
   }
 
   // ---------- dialog box ----------
@@ -827,6 +831,8 @@
       else { const n = o.n; A.character(c, n.spec, n.px * S + S / 2, n.py * S + S - 3, n.dir, n.step, 1, clock); }
     });
 
+    drawAtmo(c, m, vw, vh);
+
     // markers and nearby names
     L.npcs.forEach((n) => {
       if (n.map !== player.map) return;
@@ -867,6 +873,121 @@
 
     if (m.theme !== "inside") drawMini();
   }
+  // ---------- mood: clouds, mist, lights and floating magic ----------
+  // Each region keeps its own feel: a sunny misty meadow with fireflies,
+  // a lantern town stuck in a golden dusk, and a starlit castle wrapped in fog.
+  const MOOD = {
+    village: {
+      tint: "rgba(255,220,150,0.08)", fog: "255,255,250", fogA: 0.34, fogN: 7, cloud: "255,255,255", cloudA: 0.42, shadows: true,
+      mote: "230,255,140", motes: 28, vignette: "40,70,30", vigA: 0.30,
+      inside: { tint: "rgba(255,230,170,0.06)", mote: "255,240,200", motes: 10 },
+    },
+    town: {
+      tint: "rgba(90,40,120,0.26)", warm: "rgba(255,150,70,0.10)", fog: "255,215,200", fogA: 0.16, fogN: 5, cloud: "255,190,200", cloudA: 0.28,
+      mote: "255,200,110", motes: 18, lanterns: 9, lamps: true, playerLight: "255,200,130", vignette: "50,20,60", vigA: 0.45,
+      inside: { tint: "rgba(255,160,80,0.10)", mote: "255,210,140", motes: 12 },
+    },
+    castle: {
+      tint: "rgba(24,20,86,0.48)", fog: "205,195,255", fogA: 0.30, fogN: 8, cloud: "150,140,210", cloudA: 0.30, stars: 46,
+      mote: "160,215,255", motes: 30, playerLight: "190,210,255", vignette: "10,8,40", vigA: 0.55,
+      inside: { tint: "rgba(40,30,110,0.20)", mote: "190,200,255", motes: 16, playerLight: "200,210,255" },
+    },
+  };
+  const MAGIC_KINDS = new Set(["fairy", "wisp", "ghost", "unicorn", "slime", "dragon"]);
+  let motes = [];
+  const fract = (v) => v - Math.floor(v);
+  function glow(c, x, y, r, rgb, a) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function blob(c, x, y, rx, ry, rgb, a) {
+    c.save(); c.translate(x, y); c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.6, `rgba(${rgb},${a * 0.5})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  function drawAtmo(c, m, vw, vh) {
+    const base = MOOD[L.area];
+    const inside = m.theme === "inside";
+    const md = inside ? { ...base.inside } : base;
+    const mw = m.w * S, mh = m.h * S, x0 = cam.x, y0 = cam.y;
+    const inView = (x, y, r) => x + r > x0 && x - r < x0 + vw && y + r > y0 && y - r < y0 + vh;
+
+    // cloud shadows sliding over the meadow
+    if (!inside && md.shadows) {
+      for (let i = 0; i < 4; i++) {
+        const x = fract(i * 0.37 + clock * 0.006) * (mw + 700) - 350, y = fract(i * 0.61 + clock * 0.0025) * (mh + 400) - 200;
+        if (inView(x, y, 260)) blob(c, x, y, 230, 130, "20,50,20", 0.13);
+      }
+    }
+    // colour of the hour
+    c.fillStyle = md.tint; c.fillRect(x0, y0, vw, vh);
+    if (md.warm) { const g = c.createLinearGradient(0, y0, 0, y0 + vh); g.addColorStop(0, "rgba(255,150,70,0)"); g.addColorStop(1, md.warm); c.fillStyle = g; c.fillRect(x0, y0, vw, vh); }
+
+    // twinkling stars resting on the castle grounds
+    if (!inside && md.stars) {
+      for (let i = 0; i < md.stars; i++) {
+        const x = x0 + fract(i * 0.6180339 + x0 * 0.00007) * vw, y = y0 + fract(i * 0.4142 + 0.13) * vh;
+        const tw = Math.max(0, Math.sin(clock * (1.3 + (i % 5) * 0.4) + i * 2.1));
+        if (tw < 0.05) continue;
+        c.fillStyle = `rgba(255,255,255,${0.75 * tw})`;
+        star(c, x, y, 1.2 + tw * 2.2);
+      }
+    }
+
+    // lights (added on top so they glow)
+    c.save(); c.globalCompositeOperation = "lighter";
+    if (!inside && md.lamps) (L.lamps || []).forEach(([lx, ly]) => { const x = lx * S + S / 2, y = ly * S + 6; if (inView(x, y, 80)) glow(c, x, y, 70 + Math.sin(clock * 3 + lx) * 4, "255,180,90", 0.42); });
+    if (md.playerLight) glow(c, player.px * S + S / 2, player.py * S + 8, 95, md.playerLight, 0.28);
+    if (!inside && L.area === "castle") (m.deco || []).forEach((d) => { if (d.kind === "fountain") glow(c, d.x * S + S, d.y * S + S, 90, "120,200,255", 0.35 + Math.sin(clock * 2) * 0.08); });
+    L.npcs.forEach((n) => { if (n.map !== player.map || !MAGIC_KINDS.has(n.spec.kind)) return; const x = n.px * S + S / 2, y = n.py * S + 2; if (inView(x, y, 60)) glow(c, x, y, 46 + Math.sin(clock * 2.5 + n.x) * 5, n.spec.kind === "wisp" ? hexRgb(n.spec.look.fur) : "220,210,255", 0.30); });
+    // floating sky lanterns in Lantern Town
+    if (!inside && md.lanterns) {
+      for (let i = 0; i < md.lanterns; i++) {
+        const y = mh + 60 - fract(i * 0.29 + clock * 0.012) * (mh + 160);
+        const x = fract(i * 0.618 + 0.05) * mw + Math.sin(clock * 0.7 + i) * 14;
+        if (!inView(x, y, 60)) continue;
+        glow(c, x, y, 34, "255,170,80", 0.45);
+        c.fillStyle = "rgba(255,190,110,0.9)"; A.rr(c, x - 5, y - 7, 10, 13, 4); c.fill();
+        c.fillStyle = "rgba(255,240,200,0.9)"; c.fillRect(x - 2, y + 3, 4, 2);
+      }
+    }
+    // fireflies / embers / star motes
+    const want = md.motes || 0;
+    motes = motes.filter((p) => p.map === player.map && p.life > 0 && inView(p.x, p.y, 40));
+    while (motes.length < want) motes.push({ map: player.map, x: x0 + Math.random() * vw, y: y0 + Math.random() * vh, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.6) * 10, ph: Math.random() * 6, life: 4 + Math.random() * 6 });
+    motes.forEach((p) => {
+      p.life -= 1 / 60; p.x += (p.vx + Math.sin(clock + p.ph) * 6) / 60; p.y += (p.vy + Math.cos(clock * 0.8 + p.ph) * 5) / 60;
+      const a = Math.max(0, Math.sin(clock * 2.2 + p.ph)) * Math.min(1, p.life / 1.5);
+      if (a < 0.03) return;
+      glow(c, p.x, p.y, 9, md.mote, 0.55 * a);
+      c.fillStyle = `rgba(${md.mote},${a})`; c.fillRect(p.x - 1, p.y - 1, 2, 2);
+    });
+    c.restore();
+
+    if (!inside) {
+      // rolling mist
+      for (let i = 0; i < md.fogN; i++) {
+        const y = ((i + 0.5) / md.fogN) * mh + Math.sin(clock * 0.15 + i * 1.7) * 30;
+        const x = fract(i * 0.4142 + clock * (0.004 + (i % 3) * 0.0015)) * (mw + 600) - 300;
+        if (inView(x, y, 260)) blob(c, x, y, 240 + (i % 3) * 60, 60 + (i % 2) * 20, md.fog, md.fogA);
+      }
+      // high clouds drifting over the top of everything
+      for (let i = 0; i < 3; i++) {
+        const sx = fract(i * 0.43 + clock * 0.01) * (vw + 500) - 250, sy = (0.12 + i * 0.33) * vh;
+        const x = x0 + sx, y = y0 + sy;
+        [[0, 0, 60], [-50, 10, 42], [52, 12, 46], [-18, -22, 40], [24, -18, 38]].forEach(([dx, dy, r]) => blob(c, x + dx, y + dy, r * 1.1, r * 0.9, md.cloud, md.cloudA * 0.8));
+      }
+    }
+    // soft dark edges
+    const cxv = x0 + vw / 2, cyv = y0 + vh / 2, R = Math.max(vw, vh) * 0.75;
+    const g = c.createRadialGradient(cxv, cyv, Math.min(vw, vh) * 0.35, cxv, cyv, R);
+    g.addColorStop(0, `rgba(${base.vignette},0)`); g.addColorStop(1, `rgba(${base.vignette},${inside ? base.vigA * 0.7 : base.vigA})`);
+    c.fillStyle = g; c.fillRect(x0, y0, vw, vh);
+  }
+  function hexRgb(hex) { const n = parseInt((hex || "#ffffff").slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; }
+
   function star(c, x, y, r) {
     c.beginPath();
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = i % 2 ? r * 0.4 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }

@@ -1,9 +1,9 @@
 // All the words and content for Side Quest. Text pairs are [English, Chinese].
 window.QDATA = {
   areas: [
-    { id: "village", name: ["Meadow Village", "草地村"], levels: [1, 7] },
-    { id: "town", name: ["Lantern Town", "灯笼镇"], levels: [8, 14] },
-    { id: "castle", name: ["Starlight Castle", "星光城堡"], levels: [15, 20] },
+    { id: "village", name: ["Meadow Village", "草地村"], levels: [1, 7], tag: ["Where fireflies dance in the morning mist", "萤火虫在晨雾里跳舞的地方"] },
+    { id: "town", name: ["Lantern Town", "灯笼镇"], levels: [8, 14], tag: ["Lanterns float up into the endless dusk", "灯笼飘向永不结束的黄昏"] },
+    { id: "castle", name: ["Starlight Castle", "星光城堡"], levels: [15, 20], tag: ["Under the stars, the old magic wakes", "星空下，古老的魔法苏醒了"] },
   ],
 
   heroes: [
@@ -49,6 +49,13 @@ window.QDATA = {
     foxy: { kind: "fox", name: ["Rusty", "锈锈狐"], look: { fur: "#f07a2a", shirt: "#5a6bd8" }, area: "village" },
     mayor: { kind: "human", name: ["Mayor Mo", "莫村长"], look: { skin: "#f2c9a0", hair: "#5a3a26", style: "short", shirt: "#7a5cff", hat: "tophat", hatColor: "#3b3b4f", beard: true }, area: "village" },
     owl: { kind: "owl", name: ["Professor Hoot", "咕咕教授"], look: { fur: "#a8835a", shirt: "#3b5f8f", glasses: true }, area: "village" },
+    // village magic folk
+    moss: { kind: "tree", name: ["Mossbeard", "苔藓胡子"], look: {}, area: "village" },
+    pixie: { kind: "fairy", name: ["Pollen the Pixie", "花粉小精灵"], look: { skin: "#ffe9c9", hair: "#9be07a", style: "spiky", shirt: "#ffe066" }, area: "village" },
+    wispV: { kind: "wisp", name: ["Willow Wisp", "柳光精灵"], look: { fur: "#b8ff9a" }, area: "village" },
+    toadstool: { kind: "mushroom", name: ["Elder Toadstool", "毒菇长老"], look: { cap: "#9a6bff" }, area: "village" },
+    moonbun: { kind: "rabbit", name: ["Clover the Moon Bunny", "月兔四叶草"], look: { fur: "#ece6ff", shirt: "#9ad9c8", hat: "witch", hatColor: "#5cc97a" }, area: "village" },
+    hazel: { kind: "frog", name: ["Hedge Witch Hazel", "篱笆女巫榛子"], look: { fur: "#8fd07a", shirt: "#7a5cff", hat: "witch", hatColor: "#3b5f3b" }, area: "village" },
     // town
     shopkeep: { kind: "human", name: ["Shopkeeper Ada", "店主艾达"], look: { skin: "#f6d2b5", hair: "#b0302a", style: "long", shirt: "#ff9a3d" }, area: "town" },
     postie: { kind: "dog", name: ["Postman Rex", "邮差雷克斯"], look: { fur: "#8a6a4a", ear: "#5a4030", shirt: "#3b6fd8", hat: "cap", hatColor: "#3b6fd8" }, area: "town" },
@@ -64,6 +71,13 @@ window.QDATA = {
     guardT: { kind: "human", name: ["Gatekeeper Gus", "守门人格斯"], look: { skin: "#e3b48c", hair: "#3b2a20", style: "short", shirt: "#3b6fd8", hat: "helmet" }, area: "town" },
     librarian: { kind: "owl", name: ["Librarian Luna", "图书管理员露娜"], look: { fur: "#dcdcdc", shirt: "#b38cff", glasses: true }, area: "town" },
     mayorT: { kind: "panda", name: ["Mayor Bamboo", "竹子镇长"], look: { fur: "#ffffff", shirt: "#e8476b", hat: "tophat", hatColor: "#3b3b4f" }, area: "town" },
+    // town magic folk
+    lumi: { kind: "human", name: ["Lamplighter Lumi", "点灯人露米"], look: { skin: "#f6d2b5", hair: "#ff9a3d", style: "bun", shirt: "#3b3f8f", hat: "cap", hatColor: "#ffcf3d" }, area: "town" },
+    zora: { kind: "human", name: ["Madame Zora", "占卜师佐拉"], look: { skin: "#c98f6a", hair: "#2a1a14", style: "long", shirt: "#8a3fb0", hat: "witch", hatColor: "#4b2a7a", glasses: true }, area: "town" },
+    wispT: { kind: "wisp", name: ["Lantern Wisp", "灯笼光灵"], look: { fur: "#ffb84d" }, area: "town" },
+    nyx: { kind: "fairy", name: ["Nyx the Moth Fairy", "飞蛾仙子妮克丝"], look: { skin: "#f0e6ff", hair: "#dcd0ff", style: "long", shirt: "#6b5aa8" }, area: "town" },
+    mochi: { kind: "cat", name: ["Mystic Mochi", "神秘麻糬猫"], look: { fur: "#3b3b4f", shirt: "#b38cff", hat: "witch", hatColor: "#2a2a44" }, area: "town" },
+    kitsu: { kind: "fox", name: ["Kitsu the Lantern Fox", "灯笼狐狸小狐"], look: { fur: "#fff3e0", shirt: "#e8476b" }, area: "town" },
     // castle
     knight: { kind: "human", name: ["Sir Bramble", "荆棘骑士"], look: { skin: "#f2c9a0", hair: "#e8a23a", style: "short", shirt: "#9aa6b8", hat: "helmet" }, area: "castle" },
     cook: { kind: "pig", name: ["Royal Cook Porky", "御厨波奇"], look: { fur: "#ffb6c8", shirt: "#ffffff", hat: "chef" }, area: "castle" },
@@ -78,6 +92,13 @@ window.QDATA = {
     slime: { kind: "slime", name: ["Wobble", "晃晃史莱姆"], look: { fur: "#7fd1ff" }, area: "castle" },
     king: { kind: "bear", name: ["King Honeypaw", "蜜爪国王"], look: { fur: "#d9a066", shirt: "#c8323a", hat: "crown" }, area: "castle" },
     queen: { kind: "human", name: ["Queen Aurora", "奥罗拉女王"], look: { skin: "#f6d2b5", hair: "#7a4b2a", style: "bun", shirt: "#7a5cff", hat: "crown" }, area: "castle" },
+    // castle magic folk
+    wispC: { kind: "wisp", name: ["Star Wisp", "星光精灵"], look: { fur: "#9fd8ff" }, area: "castle" },
+    selene: { kind: "fairy", name: ["Selene the Moon Fairy", "月亮仙子瑟琳"], look: { skin: "#f4f0ff", hair: "#e6e6f0", style: "long", shirt: "#9fd8ff", hat: "crown" }, area: "castle" },
+    orion: { kind: "owl", name: ["Astronomer Orion", "天文学家猎户"], look: { fur: "#6a6a9a", shirt: "#2a2a5a", glasses: true, hat: "witch", hatColor: "#3b3f8f" }, area: "castle" },
+    sentinel: { kind: "golem", name: ["Crystal Sentinel", "水晶守卫"], look: { fur: "#b9aef0" }, area: "castle" },
+    midnight: { kind: "unicorn", name: ["Midnight", "午夜独角兽"], look: { fur: "#4a4f9f", mane: "#9fd8ff" }, area: "castle" },
+    gloam: { kind: "ghost", name: ["Old Sir Gloam", "暮光老爵士"], look: {}, area: "castle" },
   },
 
   // Things you can carry. Emoji keeps them cute and readable.
@@ -191,6 +212,27 @@ window.QDATA = {
   },
 
   // Little things people say when they have no quest for you.
+  // Things only folk in one region say.
+  chatterArea: {
+    village: [
+      ["Can you see the fireflies? They only come out where the mist is soft.", "你看见萤火虫了吗？它们只在雾气柔软的地方出现。"],
+      ["The old trees whisper to each other when the clouds pass over.", "云飘过的时候，老树们会互相说悄悄话。"],
+      ["If you hear tiny bells in the grass, a pixie is nearby!", "如果你听到草丛里有小铃铛声，那就是小精灵在附近！"],
+      ["Mushroom rings are doors for the little folk. Don't step inside!", "蘑菇圈是小矮人的门，可别踩进去哦！"],
+    ],
+    town: [
+      ["Here the sun never quite sets. It just stays golden and sleepy.", "这里的太阳从不完全落下，只是一直金灿灿、懒洋洋的。"],
+      ["Every lantern that floats away carries someone's wish.", "每一盏飘走的灯笼，都带着某个人的愿望。"],
+      ["Madame Zora says the fog tells fortunes, if you listen.", "佐拉夫人说，雾会讲出你的命运，只要你仔细听。"],
+      ["The lamplighter never runs out of flame. Nobody knows why.", "点灯人的火永远用不完，谁也不知道为什么。"],
+    ],
+    castle: [
+      ["The stars come down to the castle garden at night to rest.", "夜里，星星会落到城堡花园里休息。"],
+      ["Walk softly. The fog here remembers every footstep.", "轻轻地走。这里的雾记得每一个脚步。"],
+      ["The wisps light the way for anyone with a kind heart.", "光灵会为每一个心地善良的人照亮道路。"],
+      ["Long ago, a wish made on this castle's tower came true.", "很久以前，有人在这座城堡的塔上许愿，愿望成真了。"],
+    ],
+  },
   chatter: [
     ["What a lovely day for an adventure!", "今天真适合冒险！"],
     ["Have you tried talking to everyone? People here love to help.", "你和大家都聊过了吗？这里的人都很乐于助人。"],
